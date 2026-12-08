@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit local development setup; shared PostgreSQL and Redis only.
+"""Explicit local development setup using provisioned database and Redis accounts.
 
 No infrastructure credentials, server provisioning, migration on restart,
 database deletion, Redis server startup or global cache flush occurs here.
@@ -30,14 +30,22 @@ def common_config(values):
         raise ValueError('Only the reserved development Redis DBs are allowed')
     user = quote(values['redis_user'], safe='')
     password = quote(values['redis_password'], safe='')
-    redis = f'redis://{user}:{password}@redis:6379'
+    redis_host = values.get('redis_host', 'redis')
+    redis = f'redis://{user}:{password}@{redis_host}:6379'
+    db_type = values.get('db_type', 'postgres')
+    database_servers = {'postgres': ('postgres', 5432), 'mariadb': ('cx-mariadb', 3306)}
+    db_host, db_port = database_servers[db_type]
+    if db_type == 'postgres' and values.get('db_host') == 'cx-postgres':
+        db_host = 'cx-postgres'
+    shared_network = redis_host == 'cx-redis'
     return {
-        'db_type': 'postgres', 'db_host': 'postgres', 'db_port': 5432,
+        'db_type': db_type, 'db_host': db_host, 'db_port': db_port,
         'redis_cache': redis + '/10', 'redis_queue': redis + '/11',
         'redis_socketio': redis + '/11', 'developer_mode': 1,
         'serve_default_site': True, 'default_site': values['site'],
-        'webserver_port': 4445, 'socketio_port': 4446,
-        'host_name': 'http://logicx.localhost:4445',
+        'webserver_port': 4445, 'socketio_port': 7450 if shared_network else 4446,
+        **({'webserver_host': '127.0.0.1'} if shared_network else {}),
+        'host_name': 'http://logicx.localhost:7450' if shared_network else 'http://logicx.localhost:4445',
     }
 
 
@@ -85,9 +93,9 @@ def main():
     from frappe.installer import _new_site
     frappe.init(site, new_site=True)
     _new_site(
-        db_name=values['database'], site=site, db_type='postgres',
+        db_name=values['database'], site=site, db_type=config['db_type'],
         db_user=values['db_user'], db_password=values['db_password'],
-        db_host='postgres', db_port=5432, setup_db=False,
+        db_host=config['db_host'], db_port=config['db_port'], setup_db=False,
         admin_password=values['admin_password'], install_apps=['erpnext', 'logicx_app'],
     )
     frappe.init(site)
@@ -115,7 +123,7 @@ def main():
     (BENCH / '.logicx-ready.json').write_text(json.dumps({
         'installation': values['installation'], 'site': site, 'versions': expected,
     }))
-    print('Manual PostgreSQL development installation completed', flush=True)
+    print('LogicX development site installation completed', flush=True)
 
 
 if __name__ == '__main__':

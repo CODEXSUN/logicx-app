@@ -29,5 +29,4 @@ run(
     '--apps_path', str(ROOT / 'sources/apps.json'),
     '--skip-redis-config-generation', '--no-procfile', '--skip-assets',
 )
-run('bench', 'build', '--production', cwd=BENCH)
 (BENCH / '.logicx-upstream.json').write_text(json.dumps(VERSIONS))

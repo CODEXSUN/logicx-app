@@ -1,5 +1,93 @@
 # Manual local Frappe development installation
 
+## Local cx-frappe with CodeShip PostgreSQL
+
+Use the `--cx-frappe-pg` profile with `cx-postgres` and `cx-redis` running
+on `cx-network`. It creates a dedicated `logicx_dev` database and role in the
+existing PostgreSQL server, reserves Redis databases 10 and 11, and starts
+the `cx-frappe` Compose project using `frappe:v1`. The installer uses the
+administrator credentials already configured inside the infrastructure
+containers. Frappe receives its own generated database and Redis credentials.
+
+```powershell
+node .container/dev-standalone.mjs setup --cx-frappe-pg
+node .container/dev-standalone.mjs verify --cx-frappe-pg
+```
+
+Use the same profile with `start`, `stop`, or `assets`. This profile shares
+the Compose project and ports with the MariaDB profile. Run one at a time.
+Open `http://127.0.0.1:7450/logicx-app` and sign in as `admin@tenant.com`.
+For an existing installation, run `node .container/dev-standalone.mjs start --cx-frappe-pg`.
+The helper restores the LogicX Redis account and starts Bench and the project's Nginx proxy using the existing volumes.
+Both cx-frappe profiles publish a single loopback port. Nginx serves Desk, LogicX, API requests and assets on
+`127.0.0.1:7450` and forwards `/socket.io/` to Bench realtime on the private Compose network.
+Desk's development boot port is also 7450. Port 7455 has no host mapping.
+The profile's `verify` command checks the Docker bindings, logs in, fetches the app and its assets,
+then upgrades a polling session to WebSocket and connects to the authenticated Frappe namespace.
+If the configured development login has changed, supply its current credentials through the process
+environment variables `LOGICX_VERIFY_USER` and `LOGICX_VERIFY_PASSWORD` for verification.
+The site uses `LOGICX_ADMIN_PASSWORD` from the repository `.env` when set.
+Otherwise read the generated `admin_password` from the ignored
+`.codeship/cx-frappe-pg-development/config.json`.
+
+## Local cx-frappe installation
+
+Use this profile when `cx-mariadb` and `cx-redis` are running on the shared
+`cx-network` in Docker Desktop. It builds the local `frappe:v1` image and
+starts the `cx-frappe` Compose project with a fresh developer-mode site. The
+site uses its own `logicx_dev` MariaDB database and database-scoped account.
+The existing Redis must have databases 10 and 11 available for this site.
+The installer creates a restricted Redis account and restores it on `start`
+if the shared Redis container has restarted.
+
+```powershell
+node .container/dev-standalone.mjs setup --cx-frappe
+node .container/dev-standalone.mjs verify --cx-frappe
+node .container/dev-standalone.mjs stop --cx-frappe
+node .container/dev-standalone.mjs start --cx-frappe
+node .container/dev-standalone.mjs assets --cx-frappe
+```
+
+Open `http://127.0.0.1:7450/logicx-app` and sign in as `admin@tenant.com`.
+Realtime shares the app's loopback port 7450. Set `LOGICX_ADMIN_PASSWORD` in the
+repository `.env` before first setup to choose the site password, or read
+the generated `admin_password` from the ignored
+`.codeship/cx-frappe-development/config.json`. This fresh site has its own
+credentials and data. Complete ERPNext company setup before entering business data.
+
+## Standalone Docker Desktop installation
+
+Use this path with the running `cxapp-redis` container on `cxapp-network`.
+It creates the `cx-infra` Compose project with the official `postgres:19`
+image and the LogicX development container. Set `DB_PASSWORD` in the repository
+`.env` for the PostgreSQL `postgres` administrator. The Frappe site uses its
+own `logicx_dev` database role and generated password.
+
+```powershell
+node .container/dev-standalone.mjs setup
+node .container/dev-standalone.mjs verify
+node .container/dev-standalone.mjs stop
+node .container/dev-standalone.mjs start
+node .container/dev-standalone.mjs assets
+```
+
+The first setup reserves empty Redis databases 10 and 11 for LogicX and creates
+a restricted Redis account. Redis on this host does not have a persistent ACL
+file. If it restarts, run the standalone `start` command to restore the account.
+If Docker recreated `cxapp-network`, the same command recreates the Frappe
+container on the current network and reuses its named volumes.
+The app and realtime ports bind to loopback. PostgreSQL is available inside
+the Compose network.
+
+Open `http://127.0.0.1:4445/logicx-app` and sign in as `admin@tenant.com`.
+Set `LOGICX_ADMIN_PASSWORD` in `.env` before the first setup to choose the
+site password. Otherwise, setup generates it and records it as
+`admin_password` in the ignored `.codeship/standalone-development/config.json`.
+Complete the ERPNext company setup in Desk when you are ready to enter
+business data.
+
+## CodeShip-managed installation
+
 This is an independent Frappe/ERPNext/LogicX development environment, not a Platform SDK consumer or a production release deployment. Use only the commands below from the repository root. Node 26 and Docker Desktop `desktop-linux` must already be available.
 
 ## Existing infrastructure

@@ -5,17 +5,22 @@ USER root
 RUN mkdir -p /opt/logicx/sources && chown -R frappe:0 /opt/logicx
 COPY --chown=frappe:0 .container/dev-versions.json .container/build_dev_bench.py /opt/logicx/
 USER frappe
-RUN python /opt/logicx/build_dev_bench.py
+RUN --mount=type=cache,id=logicx-uv,target=/home/frappe/.cache/uv,uid=1000,gid=0 \
+    --mount=type=cache,id=logicx-yarn,target=/home/frappe/.cache/yarn,uid=1000,gid=0 \
+    UV_LINK_MODE=copy YARN_CACHE_FOLDER=/home/frappe/.cache/yarn python /opt/logicx/build_dev_bench.py
+RUN --mount=type=cache,id=logicx-yarn,target=/home/frappe/.cache/yarn,uid=1000,gid=0 \
+    YARN_CACHE_FOLDER=/home/frappe/.cache/yarn yarn install --production=false --network-timeout 120000 \
+    --cwd /home/frappe/frappe-bench/apps/frappe/island-toolchain
+RUN --mount=type=cache,id=logicx-yarn,target=/home/frappe/.cache/yarn,uid=1000,gid=0 \
+    cd /home/frappe/frappe-bench && YARN_CACHE_FOLDER=/home/frappe/.cache/yarn bench build --production
 
-FROM ${BASE_IMAGE}
+FROM bench-builder AS runtime
 USER root
-COPY --from=bench-builder --chown=frappe:0 /home/frappe/frappe-bench /home/frappe/frappe-bench
-COPY --from=bench-builder --chown=frappe:0 /opt/logicx/sources /opt/logicx/sources
 COPY .container/dev-versions.json /opt/logicx/dev-versions.json
 COPY .container/init_frappe.py .container/dev_verify.py .container/dev-entrypoint.sh /opt/logicx/
 RUN sed -i 's/\r$//' /opt/logicx/dev-entrypoint.sh
 WORKDIR /home/frappe/frappe-bench
 ENV HOME=/home/frappe
-EXPOSE 4445 4446
+EXPOSE 4445 4446 7450
 ENTRYPOINT ["/bin/bash", "/opt/logicx/dev-entrypoint.sh"]
 CMD ["start"]

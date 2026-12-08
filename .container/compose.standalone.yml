@@ -1,0 +1,42 @@
+name: cx-infra
+
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${LOGICX_POSTGRES_PASSWORD:?DB_PASSWORD is required in .env}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  frappe:
+    image: ${LOGICX_DEV_IMAGE:?Run the standalone development installer}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4445:4445"
+      - "127.0.0.1:4446:4446"
+    networks:
+      - default
+      - existing_redis
+    volumes:
+      - bench:/home/frappe/frappe-bench
+      - ..:/workspace/logicx-app
+      - frontend_modules:/workspace/logicx-app/frontend/node_modules
+      - ${LOGICX_DEV_CONFIG:?Run the standalone development installer}:/run/logicx/config.json:ro
+
+networks:
+  existing_redis:
+    external: true
+    name: cxapp-network
+
+volumes:
+  postgres:
+  bench:
+  frontend_modules:
