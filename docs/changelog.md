@@ -2,11 +2,36 @@
 
 ## Version State
 
-Current version: 0.1.6
+Current version: 0.1.7
 
-Release tag: v-0.1.6
+Release tag: v-0.1.7
 
-Changelog label: v 0.1.6
+Changelog label: v 0.1.7
+
+## v-0.1.7
+
+### [v 0.1.7] 2026-12-08 12:45 pm - Production module, master consolidation and dashboards
+
+#### Database Changes
+
+- Database update: Yes (manual).
+- New DocTypes: LogicX Order and Order Detail, Production Plan and Step, Line Planning and Assignment, Bundle Inward, Production Task and Detail, Production and Machine Log, Machine and Machine Service, Labour, Dashboard Access, Demo Fixture, and the legacy Buyer, Colour, Size, Production Process and Machine Type resources.
+- General Master gains hidden `typed_key` (unique), `legacy_doctype` and `legacy_name`. Line Master gains required `line_name` and `description`; factory, floor and area are hidden.
+- Post-model-sync patches: `backfill_line_names`, `consolidate_masters`, `backfill_order_qty`, `create_ocr_sequence`, `backfill_order_style`. Before migrating, pause writes, take a restorable site backup and run `logicx_app.patches.v0_1.consolidate_masters.dry_run`; resolve every reported collision first. Roll back the source and its matching backup together.
+
+#### App Codebase Changes
+
+- General Master is authoritative for Buyer, Colour, Size, Production Process and Machine Type. The legacy resources keep same-ID projections synchronized on write; production masters are deactivated rather than deleted or renamed.
+- Orders allocate `OCR-00001`-style codes from a database sequence in Auto mode or accept a Manual OCR, with optional `ocr_request_id` for retries, a declared `order_qty`, a Buyer link and a default `style_no`.
+- Added production planning, line planning, bundle inward, task, production output and machine-log records with cross-document validation.
+- Added role- and line-scoped live dashboards (Owner, Manager, Supervisor, Line Monitor) and Variant, Order Progress and Line Output reports. Users with a Dashboard Access grant can open `/logicx-app`.
+- Reworked the React shell: silver theme, navigation and header menus, launcher apps, shared entry form with keyboard focus handling, production entry screens, master routes and dashboard charts.
+- Added the cx-frappe PostgreSQL/MariaDB and standalone development profiles (`.container/dev-standalone.mjs`) and the local Tirupur demo fixture seeder, restricted to the local PostgreSQL development site.
+
+#### Verification and Publication State
+
+- 21 Frappe site tests passed on the local PostgreSQL development site; 7 Node tests and 13 repository Python tests passed; the frontend container build passed with the existing bundle-size warning.
+- The release adapters in `.container/prepare-release.mjs` and `.container/ubuntu.mjs` still pin the approved v-0.1.6 release. No tag, image, migration on a shared site or deployment is part of this change.
 
 ## v-0.1.6
 

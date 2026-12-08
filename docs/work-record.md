@@ -154,3 +154,12 @@ The existing release check invokes this version audit. The release Docker build 
 
 
 Status-label validation result: production build passed (2,957 modules; 1m 54s), with only the existing non-failing bundle-size warning. Generated `build-metadata.json` identifies LogicX 0.1.6 and passes the version audit. The compiled app consumes the generated label through the existing bottom-right `statusEnd` slot. Negative checks also cover exact changelog headers, pinned release adapters, generated release manifests and replacement of the status binding with a hardcoded label. Final Python test count and source publication identity are reported in the closure receipt. This verifies source/build output only; the stopped Frappe container was not started, so no installed-app update is claimed. The earlier interrupted build is not counted as passed. No further heavy builds were started after this passing result.
+
+
+### 8 December 2026 — Audit and 0.1.7 preparation of pending production work
+
+The user lifted the hold to audit and prepare the pending production module for commit. The review covered the new DocTypes, the General Master consolidation and its patches, OCR allocation, the dashboard and report access grants, the session hooks and the frontend shell. No blocking defect was found. Users with a Dashboard Access grant can open `/logicx-app`, while the production DocTypes still grant REST access only to System Manager.
+
+Verification: 21 Frappe site tests passed on `logicx.localhost` (PostgreSQL), with `allow_tests` enabled only for the run and then disabled. Seven Node tests, 13 repository Python tests, syntax and whitespace checks passed. The container asset build passed with the existing bundle-size warning. After the Docker restart, `start --cx-frappe-pg` restored the Redis account. The helper's `verify` failed at development login because its recorded admin password no longer matches, so the signed-in browser flow is unverified. The OCR tests consumed sequence values on the development site.
+
+Version 0.1.7 is prepared with a database update. The release adapters still pin v-0.1.6 pending an explicit release approval. No tag, image, shared-site migration or deployment was performed.
