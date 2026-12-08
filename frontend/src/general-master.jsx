@@ -11,6 +11,7 @@ import { generalMasterApi } from './api'
 import { MasterEntryAccess, useMasterPermission } from './master-access'
 import { legacyMasterTypes, typeQuery } from './typed-masters'
 import GeneralMasterHead from './general-master-head'
+import { buildGeneralMasterFilterOptions, filterGeneralMasters } from './general-master-filters.mjs'
 
 export const empty = { type: '', master_name: '', description: '', active: 'Active', tag: '' }
 export const fields = [
@@ -32,6 +33,7 @@ function GeneralMasterList({ setHeaderAction, type }) {
   const write = useMasterPermission('General Master', 'write')
   const create = useMasterPermission('General Master', 'create')
   const [records, setRecords] = useState([])
+  const [status, setStatus] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -60,7 +62,7 @@ function GeneralMasterList({ setHeaderAction, type }) {
   const open = record => navigate(`/general-masters/${encodeURIComponent(record.name)}/edit` + typeQuery(type))
   const heads = [...new Set([...Object.values(legacyMasterTypes), ...records.map(record => record.type).filter(Boolean)])].sort((a, b) => a.localeCompare(b))
   const headCount = records.filter(record => record.type === type).length
-  const visibleRecords = type ? records.filter(record => record.type === type) : records
+  const visibleRecords = filterGeneralMasters(records, type, status)
   const columns = ['type', 'master_name', 'description', 'active', 'tag'].map(key => helper.accessor(key, {
     header: fields.find(field => field.id === key).label,
     cell: ({ row }) => <div data-field-label={fields.find(field => field.id === key).label}>{key === 'master_name' && write.allowed
@@ -81,20 +83,23 @@ function GeneralMasterList({ setHeaderAction, type }) {
         getSearchText={record => fields.map(field => field.id === 'active' ? (record.active ? 'Active' : 'Inactive') : String(record[field.id] ?? '')).join(' ')}
         getColumnSearchValue={(record, columnId) => columnId === 'active' ? (record.active ? 'Active' : 'Inactive') : String(record[columnId] ?? '')}
         toolbarFilters={<div className="flex items-center gap-2">
-          <DataTableFilterMenu label="Master Head filter" title="Master Head" activeCount={type ? 1 : 0}
-            onClear={() => navigate('/general-masters')}
-            onSelect={value => navigate('/general-masters' + typeQuery(value))}
-            options={[
-              { label: 'All heads', value: '', checked: !type, count: records.length },
-              ...heads.map(head => ({ label: head, value: head, checked: type === head, count: records.filter(record => record.type === head).length })),
-            ]} />
           {type ? <Badge className="h-8 gap-2 rounded-md border bg-muted/50 px-2.5 text-foreground" variant="outline">
             <span>{type}</span><span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">{headCount}</span>
             <button aria-label={`Clear ${type} filter`} className="text-muted-foreground hover:text-foreground" onClick={() => navigate('/general-masters')} type="button">×</button>
           </Badge> : null}
+          {status ? <Badge className="h-8 gap-2 rounded-md border bg-muted/50 px-2.5 text-foreground" variant="outline">
+            <span>{status === 'active' ? 'Active' : 'Inactive'}</span>
+            <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">{visibleRecords.length}</span>
+            <button aria-label={`Clear ${status} status filter`} className="text-muted-foreground hover:text-foreground" onClick={() => setStatus('')} type="button">×</button>
+          </Badge> : null}
+          <DataTableFilterMenu label="Filters" title="Filter options" activeCount={(type ? 1 : 0) + (status ? 1 : 0)}
+            onClear={() => { setStatus(''); navigate('/general-masters') }}
+            onSelect={value => value.startsWith('status:')
+              ? setStatus(value.slice('status:'.length))
+              : navigate('/general-masters' + typeQuery(value))}
+            options={buildGeneralMasterFilterOptions(records, heads, type, status)} />
         </div>}
-        filterOptions={[{ label: 'Active', value: '1', count: visibleRecords.filter(record => record.active).length }, { label: 'Inactive', value: '0', count: visibleRecords.filter(record => !record.active).length }]}
-        getFilterValue={record => record.active ? '1' : '0'} itemLabel="general masters" pageWidth="full"
+        itemLabel="general masters" pageWidth="full"
         fixedListPages
         emptyMessage="No general masters found." />}
   </div>

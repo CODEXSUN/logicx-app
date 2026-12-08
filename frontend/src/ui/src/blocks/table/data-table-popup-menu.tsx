@@ -5,6 +5,7 @@ import { Button } from '@codexsun/ui/components/button'
 export type DataTablePopupMenuOption = {
   checked: boolean
   count?: number
+  heading?: string
   label: string
   onSelect: () => void
 }
@@ -77,18 +78,20 @@ export function DataTablePopupMenu({
           </button>
         </div>
         <div className="grid gap-1 p-2">
-          {options.map((option, index) => <button
-            aria-checked={option.checked}
-            className="flex min-h-10 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
-            key={`${option.label}-${index}`}
-            onClick={() => { option.onSelect(); if (!keepOpenOnSelect) setOpen(false) }}
-            role="menuitemcheckbox"
-            type="button"
-          >
-            <span className="flex size-4 shrink-0 items-center justify-center">{option.checked ? <Check className="size-4" /> : null}</span>
-            <span className="min-w-0 flex-1">{option.label}</span>
-            {option.count !== undefined ? <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">{option.count}</span> : null}
-          </button>)}
+          {options.map((option, index) => <div key={`${option.label}-${index}`}>
+            {option.heading ? <div className="px-2.5 pb-1 pt-2 text-xs font-semibold text-muted-foreground">{option.heading}</div> : null}
+            <button
+              aria-checked={option.checked}
+              className="flex min-h-10 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+              onClick={() => { option.onSelect(); if (!keepOpenOnSelect) setOpen(false) }}
+              role="menuitemcheckbox"
+              type="button"
+            >
+              <span className="flex size-4 shrink-0 items-center justify-center">{option.checked ? <Check className="size-4" /> : null}</span>
+              <span className="min-w-0 flex-1">{option.label}</span>
+              {option.count !== undefined ? <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">{option.count}</span> : null}
+            </button>
+          </div>)}
         </div>
       </div> : null}
     </div>
