@@ -1,0 +1,90 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Line Planning",
+  "module": "LogicX",
+  "autoname": "hash",
+  "naming_rule": "Random",
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "planning_date",
+    "production_plan",
+    "order",
+    "order_no",
+    "line",
+    "assignments",
+    "shift",
+    "target_qty"
+  ],
+  "fields": [
+    {
+      "fieldname": "planning_date",
+      "label": "Planning Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "production_plan",
+      "label": "Production Plan",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Production Plan",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "order",
+      "label": "Order",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Order",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "order_no",
+      "label": "Order No",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "line",
+      "label": "Line",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "Line Master"
+    },
+    {
+      "fieldname": "assignments",
+      "label": "Assignments",
+      "fieldtype": "Table",
+      "reqd": 1,
+      "options": "LogicX Line Planning Assignment"
+    },
+    {
+      "fieldname": "shift",
+      "label": "Shift",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "target_qty",
+      "description": "Enter the whole-piece target for this line plan. A blank or zero target is reported as unspecified.",
+      "label": "Target Qty",
+      "fieldtype": "Int",
+      "non_negative": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Production Plan",
+  "module": "LogicX",
+  "autoname": "format:PLN-{#####}",
+  "naming_rule": "Expression",
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "title_field": "plan_id",
+  "field_order": [
+    "plan_id",
+    "order",
+    "production_manager",
+    "process_steps"
+  ],
+  "fields": [
+    {
+      "fieldname": "plan_id",
+      "label": "Plan ID",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "unique": 1,
+      "read_only": 1,
+      "no_copy": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "order",
+      "label": "Order",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Order",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "production_manager",
+      "label": "Production Manager",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "User",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "process_steps",
+      "label": "Process Steps",
+      "fieldtype": "Table",
+      "reqd": 1,
+      "options": "LogicX Production Plan Step"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Line Planning Assignment",
+  "module": "LogicX",
+  "istable": 1,
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "production_process",
+    "machine"
+  ],
+  "fields": [
+    {
+      "fieldname": "production_process",
+      "label": "Production Process",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Production Process",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "machine",
+      "label": "Machine",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Machine",
+      "in_list_view": 1
+    }
+  ],
+  "permissions": []
+}

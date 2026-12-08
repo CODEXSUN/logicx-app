@@ -1,11 +1,14 @@
 import frappe
 from frappe.utils import install as frappe_install
 
+from logicx_app.order_numbering import install_sequence
+
 APP_NAME = "logicx_app"
 APP_LOGO_URL = "/assets/logicx_app/images/logicx-logo.svg?v=3"
 
 
 def after_install():
+	install_sequence()
 	# Frappe v16.60 replaced the earlier sidebar/icon bootstrap helper.
 	generate = getattr(frappe_install, "create_desktop_icons_for_app", None)
 	if generate is None:

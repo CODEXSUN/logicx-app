@@ -1,0 +1,44 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Demo Fixture",
+  "module": "LogicX",
+  "autoname": "field:fixture_key",
+  "track_changes": 1,
+  "field_order": [
+    "fixture_key",
+    "reference_doctype",
+    "reference_name"
+  ],
+  "fields": [
+    {
+      "fieldname": "fixture_key",
+      "label": "Fixture Key",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "reference_doctype",
+      "label": "Reference DocType",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "reference_name",
+      "label": "Reference Name",
+      "fieldtype": "Dynamic Link",
+      "reqd": 1,
+      "options": "reference_doctype",
+      "in_list_view": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1
+    }
+  ]
+}
