@@ -5,7 +5,7 @@ import { Button } from '@codexsun/ui/components/button'
 export type DataTablePopupMenuOption = {
   checked: boolean
   count?: number
-  heading?: string
+  dividerBefore?: boolean
   label: string
   onSelect: () => void
 }
@@ -78,8 +78,7 @@ export function DataTablePopupMenu({
           </button>
         </div>
         <div className="grid gap-1 p-2">
-          {options.map((option, index) => <div key={`${option.label}-${index}`}>
-            {option.heading ? <div className="px-2.5 pb-1 pt-2 text-xs font-semibold text-muted-foreground">{option.heading}</div> : null}
+          {options.map((option, index) => <div className={option.dividerBefore ? 'mt-1 border-t pt-1' : undefined} key={`${option.label}-${index}`}>
             <button
               aria-checked={option.checked}
               className="flex min-h-10 w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"

@@ -13,14 +13,16 @@ test('general master head and status filters combine and build matching option c
   assert.deepEqual(filterGeneralMasters(records, '', 'inactive'), [records[1]]);
 
   const options = buildGeneralMasterFilterOptions(records, ['Colour', 'Size'], 'Colour', 'active');
-  assert.deepEqual(options.filter(option => option.heading === 'Master Head').map(({ label, count, checked }) => ({ label, count, checked })), [
+  assert.deepEqual(options.slice(0, 3).map(({ label, count, checked }) => ({ label, count, checked })), [
     { label: 'All heads', count: 2, checked: false },
     { label: 'Colour', count: 1, checked: true },
     { label: 'Size', count: 1, checked: false },
   ]);
-  assert.deepEqual(options.filter(option => option.heading === 'Status').map(({ label, count, checked }) => ({ label, count, checked })), [
+  assert.deepEqual(options.slice(3).map(({ label, count, checked }) => ({ label, count, checked })), [
     { label: 'All', count: 2, checked: false },
     { label: 'Active', count: 1, checked: true },
     { label: 'Inactive', count: 1, checked: false },
   ]);
+  assert.equal(options.some(option => 'heading' in option), false);
+  assert.equal(options[3].dividerBefore, true);
 });

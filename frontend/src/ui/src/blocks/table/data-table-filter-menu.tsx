@@ -4,7 +4,7 @@ import { DataTablePopupMenu } from './data-table-popup-menu'
 export type DataTableFilterOption<TValue extends string> = {
   checked: boolean
   count?: number
-  heading?: string
+  dividerBefore?: boolean
   label: string
   value: TValue
 }
