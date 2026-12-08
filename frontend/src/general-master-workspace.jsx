@@ -1,5 +1,6 @@
+import { useEntryGuard } from './entry-guard'
 import { useEffect, useRef, useState } from 'react'
-import { MasterForm } from '@codexsun/ui/blocks/master-list'
+import EntryForm from './entry-form'
 import { Button } from '@codexsun/ui/components/button'
 import { Input } from '@codexsun/ui/components/input'
 import { generalMasterApi } from './api'
@@ -22,7 +23,7 @@ export default function GeneralMasterWorkspace({ setHeaderAction }) {
   const [notice, setNotice] = useState('')
   const [focusVersion, setFocusVersion] = useState(0)
   const savingRef = useRef(false)
-  const dirty = JSON.stringify(values) !== JSON.stringify(initial)
+  const guard = useEntryGuard(values, initial, saving)
 
   async function load() {
     setLoading(true)
@@ -37,23 +38,16 @@ export default function GeneralMasterWorkspace({ setHeaderAction }) {
     return () => cancelAnimationFrame(frame)
   }, [focusVersion, saving])
   useEffect(() => {
-    const preventLoss = event => { if (dirty) { event.preventDefault(); event.returnValue = '' } }
-    window.addEventListener('beforeunload', preventLoss)
-    return () => window.removeEventListener('beforeunload', preventLoss)
-  }, [dirty])
-  useEffect(() => {
     setHeaderAction({ title: 'Master', label: saving ? 'Saving…' : 'Save',
-      disabled: saving || loading, onSelect: () => document.getElementById(formId)?.requestSubmit(),
-      confirmLeave: () => !dirty || window.confirm('Discard your unsaved changes?') })
+      disabled: saving || loading, entry: true, onSelect: () => document.getElementById(formId)?.requestSubmit() })
     return () => setHeaderAction(null)
-  }, [saving, loading, dirty, setHeaderAction])
+  }, [saving, loading, setHeaderAction])
 
   function reset() {
     setValues(empty); setInitial(empty); setRecordId(null); setQuery('')
     setFocusVersion(version => version + 1)
   }
   function selectRecord(record) {
-    if (dirty && !window.confirm('Discard your unsaved changes?')) return
     const next = { ...record, active: record.active ? 'Active' : 'Inactive' }
     const data = Object.fromEntries(Object.keys(empty).map(key => [key, String(next[key] ?? '')]))
     setValues(data); setInitial(data); setRecordId(record.name); setNotice(''); setQuery('')
@@ -70,7 +64,7 @@ export default function GeneralMasterWorkspace({ setHeaderAction }) {
     try {
       const saved = await generalMasterApi.save(recordId, next)
       setRecords(current => [saved, ...current.filter(record => record.name !== saved.name)])
-      reset(); setNotice('Saved. Ready for the next entry.')
+      guard.saved(); reset(); setNotice('Saved. Ready for the next entry.')
     } catch (failure) { setError(failure.message) }
     finally { savingRef.current = false; setSaving(false) }
   }
@@ -93,7 +87,7 @@ export default function GeneralMasterWorkspace({ setHeaderAction }) {
         <table className="w-full text-left text-sm"><thead className="bg-muted/40"><tr><th className="p-3">Master Head</th><th className="p-3">Value</th></tr></thead>
           <tbody>{records.filter(record => `${record.type} ${record.master_name}`.toLowerCase().includes(listQuery.toLowerCase())).map(record =>
             <tr key={record.name} className={record.name === recordId ? 'border-t bg-accent' : 'border-t'}><td className="break-words p-3">{record.type}</td>
-              <td className="p-3"><button className="text-left font-medium hover:underline" onClick={() => selectRecord(record)}>{record.master_name}</button></td></tr>)}</tbody></table>
+              <td className="p-3"><button className="text-left font-medium hover:underline" onClick={() => guard.leave(() => selectRecord(record))}>{record.master_name}</button></td></tr>)}</tbody></table>
         {!records.length && <p className="p-4 text-muted-foreground">No records yet.</p>}
       </div>}
       <div className="border-t p-4 text-xs text-muted-foreground">{records.length} records</div>
@@ -101,9 +95,9 @@ export default function GeneralMasterWorkspace({ setHeaderAction }) {
     </section>
     <section aria-label="General Master entry" className="min-w-0">
       {notice && <p role="status" className="sr-only">{notice}</p>}
-      <MasterForm formId={formId} title="Entry" variant="panel" compact hideSubmitButton
+      <EntryForm formId={formId} title="Entry" variant="panel" compact
         fields={fields} values={values} onValueChange={(key, value) => setValues(current => ({ ...current, [key]: value }))}
-        onSubmit={save} onCancel={() => { if (!dirty || window.confirm('Discard your unsaved changes?')) reset() }}
+        onSubmit={save}
         renderField={(field, control) => field.id === 'type' ? <Input id={control.id} value={control.value}
           role="combobox" aria-expanded={lookupOpen} aria-controls={`${formId}-results`} aria-autocomplete="list"
           aria-activedescendant={lookupOpen && choices[highlight] ? `${formId}-option-${highlight}` : undefined}

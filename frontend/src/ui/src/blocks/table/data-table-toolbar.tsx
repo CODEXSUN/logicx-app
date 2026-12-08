@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { Columns3, Filter, Search } from 'lucide-react';
-import { DropdownMenu, DropdownMenuCheckboxItem } from '@codexsun/ui/components/dropdown-menu';
+import { Columns3, Filter, Search, X } from 'lucide-react';
 import { Input } from '@codexsun/ui/components/input';
-import { DataTableIconMenuTrigger } from './data-table-icon-menu-trigger';
-import { DataTableMenuContent, dataTableMenuOptionClass } from './data-table-menu-content';
+import { Badge } from '@codexsun/ui/components/badge';
+import { DataTablePopupMenu } from './data-table-popup-menu';
 import { TopologyRegion, type InterfaceTopologyController } from '@codexsun/ui/features/interface-topology';
 
 export type DataTableColumnControl = {
@@ -23,6 +22,8 @@ export function DataTableToolbar({
   topologyIds,
   filterOptions,
   filterValue,
+  selectedFilterLabel,
+  selectedFilterCount,
   onFilterChange,
 }: {
   columns: DataTableColumnControl[];
@@ -32,8 +33,10 @@ export function DataTableToolbar({
   searchPlaceholder: string;
   topology?: InterfaceTopologyController;
   topologyIds?: { searchBar?: string; columnFilter?: string };
-  filterOptions?: readonly { label: string; value: string }[];
+  filterOptions?: readonly { label: string; value: string; count?: number }[];
   filterValue?: string;
+  selectedFilterLabel?: string;
+  selectedFilterCount?: number;
   onFilterChange?: (value: string) => void;
 }) {
   const searchBar = (
@@ -50,53 +53,29 @@ export function DataTableToolbar({
   );
   const filterMenu =
     filterOptions?.length && onFilterChange ? (
-      <DropdownMenu>
-        <DataTableIconMenuTrigger active={Boolean(filterValue)} label="Filter">
-          <Filter />
-        </DataTableIconMenuTrigger>
-        <DataTableMenuContent actionLabel="Clear" onAction={() => onFilterChange('')} title="Filter options">
-          <DropdownMenuCheckboxItem
-            checked={!filterValue}
-            className={dataTableMenuOptionClass}
-            onCheckedChange={() => onFilterChange('')}
-          >
-            All records
-          </DropdownMenuCheckboxItem>
-          {filterOptions.map((option) => (
-            <DropdownMenuCheckboxItem
-              checked={filterValue === option.value}
-              className={dataTableMenuOptionClass}
-              key={option.value}
-              onCheckedChange={() => onFilterChange(option.value)}
-            >
-              {option.label}
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DataTableMenuContent>
-      </DropdownMenu>
+      <DataTablePopupMenu
+        active={Boolean(filterValue)}
+        actionLabel="Clear"
+        icon={<Filter />}
+        label="Status filter"
+        onAction={() => onFilterChange('')}
+        options={[
+          { label: 'All records', checked: !filterValue, onSelect: () => onFilterChange('') },
+          ...filterOptions.map(option => ({ ...option, checked: filterValue === option.value, onSelect: () => onFilterChange(option.value) })),
+        ]}
+        title="Filter options"
+      />
     ) : null;
   const columnFilter = (
-    <DropdownMenu>
-      <DataTableIconMenuTrigger label="Columns">
-        <Columns3 />
-      </DataTableIconMenuTrigger>
-      <DataTableMenuContent
-        actionLabel="Show all"
-        onAction={() => columns.forEach((column) => column.onVisibleChange(true))}
-        title="Visible columns"
-      >
-        {columns.map((column) => (
-          <DropdownMenuCheckboxItem
-            checked={column.visible}
-            className={dataTableMenuOptionClass}
-            key={column.id}
-            onCheckedChange={(visible) => column.onVisibleChange(Boolean(visible))}
-          >
-            {column.label}
-          </DropdownMenuCheckboxItem>
-        ))}
-      </DataTableMenuContent>
-    </DropdownMenu>
+    <DataTablePopupMenu
+      actionLabel="Show all"
+      icon={<Columns3 />}
+      label="Columns"
+      onAction={() => columns.forEach(column => column.onVisibleChange(true))}
+      options={columns.map(column => ({ label: column.label, checked: column.visible, onSelect: () => column.onVisibleChange(!column.visible) }))}
+      title="Visible columns"
+      keepOpenOnSelect
+    />
   );
 
   return (
@@ -109,6 +88,11 @@ export function DataTableToolbar({
         searchBar
       )}
       <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+        {selectedFilterLabel ? <Badge className="h-8 gap-2 rounded-md border bg-muted/50 px-2.5 text-foreground" variant="outline">
+          <span>{selectedFilterLabel}</span>
+          {selectedFilterCount !== undefined ? <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">{selectedFilterCount}</span> : null}
+          <button aria-label={`Clear ${selectedFilterLabel} filter`} className="rounded-sm text-muted-foreground hover:text-foreground" onClick={() => onFilterChange?.('')} type="button"><X className="size-3.5" /></button>
+        </Badge> : null}
         {filters}
         {filterMenu}
         {topology && topologyIds?.columnFilter ? (

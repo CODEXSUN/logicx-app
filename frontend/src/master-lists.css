@@ -70,3 +70,14 @@
     color: var(--muted-foreground);
   }
 }
+.logicx-master-list :is(th, td)[data-list-actions] {
+  box-sizing: border-box;
+  width: 56px;
+  min-width: 56px;
+  max-width: 56px;
+  padding-inline: 8px 16px;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .logicx-master-list tbody td[data-list-actions] { grid-column: 1 / -1; justify-self: end; }
+}

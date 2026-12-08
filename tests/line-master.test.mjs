@@ -12,11 +12,11 @@ test('Line Master saves only business fields and excludes generated serial and o
         return Response.json({ data: { name: 'record-id' } });
     };
     try {
-        const values = { factory: ' Factory ', floor: ' 1 ', area: ' Sewing ', line_no: ' 01 ', name: 'forged', owner: 'Guest' };
+        const values = { line_name: ' Sewing A ', description: ' Assembly ', factory: ' Factory ', floor: ' 1 ', area: ' Sewing ', line_no: ' 01 ', name: 'forged', owner: 'Guest' };
         await lineMasterApi.save(null, values);
         await lineMasterApi.save('record/id', values);
         assert.equal(requests[0].method, 'POST');
-        assert.deepEqual(JSON.parse(requests[0].body), { factory: 'Factory', floor: '1', area: 'Sewing', line_no: '01' });
+        assert.deepEqual(JSON.parse(requests[0].body), { line_no: '01', line_name: 'Sewing A', description: 'Assembly' });
         assert.equal(requests[1].url, '/api/resource/Line%20Master/record%2Fid');
         assert.equal(requests[1].method, 'PUT');
         assert.equal(JSON.parse(requests[1].body).name, undefined);

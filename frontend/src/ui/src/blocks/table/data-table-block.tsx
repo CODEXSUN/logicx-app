@@ -17,8 +17,10 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@codexsun/ui/components/table";
 import { cn } from "@codexsun/ui/lib/utils";
 import { TopologyRegion, type InterfaceTopologyController } from "@codexsun/ui/features/interface-topology";
+import { FixedListPagination, listPageSize, RowActionsHeading } from "./fixed-list-pagination";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableToolbar } from "./data-table-toolbar";
+import { Input } from "@codexsun/ui/components/input";
 
 export const dataTableFeatures = tableFeatures({
   columnVisibilityFeature,
@@ -41,11 +43,14 @@ export type DataTableBlockProps<TData extends RowData> = {
   emptyMessage: string;
   getRowId: (row: TData) => string;
   getSearchText: (row: TData) => string;
-  filterOptions?: readonly { label: string; value: string }[];
+  getColumnSearchValue?: (row: TData, columnId: string) => string;
+  filterOptions?: readonly { label: string; value: string; count?: number }[];
   getFilterValue?: (row: TData) => string;
   layout?: "page" | "section";
   primaryAction?: React.ReactNode;
   pageWidth?: "full" | "wide";
+  fixedListPages?: boolean;
+  onRowClick?: (row: TData) => void;
   defaultPageSize?: number;
   itemLabel?: string;
   pageSizeOptions?: readonly number[];
@@ -81,10 +86,13 @@ export function DataTableBlock<TData extends RowData>({
   emptyMessage,
   getRowId,
   getSearchText,
+  getColumnSearchValue,
   filterOptions,
   getFilterValue,
   primaryAction,
   pageWidth = "wide",
+  onRowClick,
+  fixedListPages = false,
   defaultPageSize = 10,
   itemLabel = "records",
   layout = "page",
@@ -104,23 +112,34 @@ export function DataTableBlock<TData extends RowData>({
 }: DataTableBlockProps<TData>) {
   const [search, setSearch] = React.useState("");
   const [filterValue, setFilterValue] = React.useState("");
+  const [columnSearch, setColumnSearch] = React.useState<Record<string, string>>({});
   const [columnVisibility, setColumnVisibility] = React.useState<ColumnVisibilityState>({});
   const [pagination, setPagination] = React.useState<PaginationState>({
     pageIndex: 0,
-    pageSize: defaultPageSize,
+    pageSize: fixedListPages ? listPageSize : defaultPageSize,
   });
   const visibleData = React.useMemo(() => {
     const normalized = search.trim().toLocaleLowerCase();
     return data.filter((row) => {
       const matchesSearch = !normalized || getSearchText(row).toLocaleLowerCase().includes(normalized);
       const matchesFilter = !filterValue || !getFilterValue || getFilterValue(row) === filterValue;
-      return matchesSearch && matchesFilter;
+      const matchesColumns = !getColumnSearchValue || Object.entries(columnSearch).every(([columnId, value]) => {
+        const query = value.trim().toLocaleLowerCase();
+        return !query || getColumnSearchValue(row, columnId).toLocaleLowerCase().includes(query);
+      });
+      return matchesSearch && matchesFilter && matchesColumns;
     });
-  }, [data, filterValue, getFilterValue, getSearchText, search]);
+  }, [columnSearch, data, filterValue, getColumnSearchValue, getFilterValue, getSearchText, search]);
+  React.useEffect(() => {
+    if (!fixedListPages) return;
+    const last = Math.max(0, Math.ceil(visibleData.length / listPageSize) - 1);
+    setPagination(current => current.pageIndex > last ? { ...current, pageIndex: last } : current);
+  }, [visibleData.length, fixedListPages]);
   const table = useTable({
     columns,
     data: visibleData,
     getRowId,
+    autoResetPageIndex: fixedListPages ? false : undefined,
     state: { columnVisibility, pagination },
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
@@ -187,6 +206,8 @@ export function DataTableBlock<TData extends RowData>({
         topologyIds={{ columnFilter: topologyIds?.columnFilter, searchBar: topologyIds?.searchBar }}
         filterOptions={filterOptions}
         filterValue={filterValue}
+        selectedFilterLabel={filterOptions?.find(option => option.value === filterValue)?.label}
+        selectedFilterCount={filterOptions?.find(option => option.value === filterValue)?.count}
         onFilterChange={(value) => {
           setFilterValue(value);
           setPagination((current) => ({ ...current, pageIndex: 0 }));
@@ -208,7 +229,8 @@ export function DataTableBlock<TData extends RowData>({
           {...(topology && topologyIds?.rowHeader ? topology.regionProps(topologyIds.rowHeader) : {})}
         >
           {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id}>
+            <React.Fragment key={headerGroup.id}>
+            <TableRow>
               {showSerialNumber ? (
                 <TableHead className="h-11 w-12 min-w-12 max-w-12 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   #
@@ -220,10 +242,11 @@ export function DataTableBlock<TData extends RowData>({
                     "h-11 text-xs font-semibold uppercase tracking-wide text-muted-foreground",
                     getUtilityColumnClass(header.column.id),
                   )}
+                  data-list-actions={fixedListPages && header.column.id === "actions" || undefined}
                   key={header.id}
                   colSpan={header.colSpan}
                 >
-                  {header.isPlaceholder ? null : header.column.getCanSort() ? (
+                  {header.isPlaceholder ? null : fixedListPages && header.column.id === "actions" ? <RowActionsHeading /> : header.column.getCanSort() ? (
                     <button
                       className="flex items-center gap-1 text-left font-medium hover:text-foreground"
                       onClick={header.column.getToggleSortingHandler()}
@@ -236,6 +259,19 @@ export function DataTableBlock<TData extends RowData>({
                 </TableHead>
               ))}
             </TableRow>
+            {getColumnSearchValue ? <TableRow aria-label="Column search">
+              {showSerialNumber ? <TableHead className="w-12 min-w-12 max-w-12 p-2" /> : null}
+              {headerGroup.headers.map(header => <TableHead className="p-2" key={`search-${header.id}`}>
+                {!header.isPlaceholder && header.column.getCanHide() && !["action", "actions"].includes(header.column.id) ? <Input
+                  aria-label={`Search ${typeof header.column.columnDef.header === "string" ? header.column.columnDef.header : header.column.id}`}
+                  className="h-7 min-w-20 px-2 text-xs"
+                  onChange={event => setColumnSearch(current => ({ ...current, [header.column.id]: event.target.value }))}
+                  placeholder="Search"
+                  value={columnSearch[header.column.id] ?? ""}
+                /> : null}
+              </TableHead>)}
+            </TableRow> : null}
+            </React.Fragment>
           ))}
         </TableHeader>
         <TableBody
@@ -244,14 +280,20 @@ export function DataTableBlock<TData extends RowData>({
         >
           {table.getRowModel().rows.length ? (
             table.getRowModel().rows.map((row, rowIndex) => (
-              <TableRow className="hover:bg-muted/60" key={row.id}>
+              <TableRow className={cn("hover:bg-muted/60", onRowClick && "cursor-pointer")} key={row.id}
+                onClick={onRowClick ? event => {
+                  if (!event.currentTarget.contains(event.target as Node) ||
+                    (event.target as Element).closest("button,a,input,select,textarea,[role=menuitem]") ||
+                    window.getSelection()?.toString()) return;
+                  onRowClick(row.original);
+                } : undefined}>
                 {showSerialNumber ? (
                   <TableCell className="w-12 min-w-12 max-w-12 text-center tabular-nums text-muted-foreground">
                     {pagination.pageIndex * pagination.pageSize + rowIndex + 1}
                   </TableCell>
                 ) : null}
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell className={getUtilityColumnClass(cell.column.id)} key={cell.id}>
+                  <TableCell data-list-actions={fixedListPages && cell.column.id === "actions" || undefined} className={getUtilityColumnClass(cell.column.id)} key={cell.id}>
                     <FlexRender cell={cell} />
                   </TableCell>
                 ))}
@@ -272,7 +314,9 @@ export function DataTableBlock<TData extends RowData>({
     </div>
   );
 
-  const paginationContent = withPagination ? (
+  const paginationContent = withPagination && fixedListPages ? (
+    <FixedListPagination total={visibleData.length} page={pagination.pageIndex} onChange={page => table.setPageIndex(page)} />
+  ) : withPagination ? (
     <DataTablePagination
       firstRow={firstRow}
       itemLabel={itemLabel}

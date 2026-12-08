@@ -44,7 +44,9 @@ export function MainWorkspace({
   applicationIcon = BoxesIcon,
   applicationLogoUrl,
   applicationId = "platform",
+  inheritTheme = false,
   applicationName = "Workspace",
+  renderHeaderMenus,
   applicationHeaderStart,
   applicationHeaderEnd,
   applicationHeaderMeta,
@@ -102,12 +104,7 @@ export function MainWorkspace({
   const topology = useInterfaceTopology(topologyDesks);
   const applicationApps = apps ?? createDefaultMdiApps(applicationId);
 
-  return (
-    <ThemeProvider
-      defaultTheme="light"
-      storageKey={`${applicationId}.theme`}
-      colorStorageKey={`${applicationId}.color-theme`}
-    >
+  const workspace = (
       <Toaster>
         <MdiTopologyProvider value={topology}>
           <SidebarProvider
@@ -129,6 +126,7 @@ export function MainWorkspace({
                 applicationIcon={applicationIcon}
                 applicationLogoUrl={applicationLogoUrl}
                 applicationName={applicationName}
+                renderHeaderMenus={renderHeaderMenus}
                 apps={applicationApps}
                 features={features}
                 notificationCount={notificationCount}
@@ -238,7 +236,14 @@ export function MainWorkspace({
           </SidebarProvider>
         </MdiTopologyProvider>
       </Toaster>
-    </ThemeProvider>
+  );
+  if (inheritTheme) return workspace;
+  return (
+    <ThemeProvider
+      defaultTheme="light"
+      storageKey={`${applicationId}.theme`}
+      colorStorageKey={`${applicationId}.color-theme`}
+    >{workspace}</ThemeProvider>
   );
 }
 

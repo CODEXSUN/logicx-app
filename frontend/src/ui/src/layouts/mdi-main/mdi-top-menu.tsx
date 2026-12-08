@@ -10,6 +10,7 @@ import { MdiNotificationsMenu } from './mdi-notifications-menu'
 import { MdiProfileMenu } from './mdi-profile-menu'
 import { useMdiTopology } from './mdi-topology'
 import type {
+  MainWorkspaceProps,
   MdiAppItem,
   MdiFeatures,
   MdiNavigationSection,
@@ -18,6 +19,7 @@ import type {
 } from './mdi-types'
 
 type MdiTopMenuProps = {
+  renderHeaderMenus?: MainWorkspaceProps['renderHeaderMenus']
   applicationIcon: LucideIcon
   applicationLogoUrl?: string
   applicationName: string
@@ -33,6 +35,7 @@ type MdiTopMenuProps = {
 }
 
 export function MdiTopMenu({
+  renderHeaderMenus,
   applicationIcon: ApplicationIcon,
   applicationLogoUrl,
   applicationName,
@@ -95,6 +98,7 @@ export function MdiTopMenu({
               value={searchValue}
             />
           </TopologyRegion>
+          {renderHeaderMenus ? renderHeaderMenus(features) : <>
           {features.notifications ? (
             <TopologyRegion as="div" id="01.4" topology={topology}>
               <MdiNotificationsMenu count={notificationCount} notifications={notifications} />
@@ -109,7 +113,7 @@ export function MdiTopMenu({
             <TopologyRegion as="div" id="01.6" topology={topology}>
               <MdiProfileMenu user={user} />
             </TopologyRegion>
-          ) : null}
+          ) : null}</>}
         </div>
       </div>
     </header>

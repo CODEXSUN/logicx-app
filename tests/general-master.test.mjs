@@ -15,6 +15,9 @@ test('form saves only business fields with an explicit boolean Active value', as
         const values = { type: ' Process ', master_name: ' Cutting ', description: ' Desc ', active: 'Active', tag: ' Sewing ', owner: 'Guest' };
         await generalMasterApi.save(null, values);
         await generalMasterApi.save('record/id', { ...values, active: 'Inactive' });
+        const buyerDetails = '  First line\nSecond line  ';
+        await generalMasterApi.save(null, { ...values, type: ' Buyer ', description: buyerDetails });
+        assert.equal(JSON.parse(requests[2].body).description, buyerDetails);
         assert.equal(requests[0].method, 'POST');
         assert.equal(requests[0].headers['X-Frappe-CSRF-Token'], 'test-csrf');
         assert.deepEqual(JSON.parse(requests[0].body), {
@@ -42,15 +45,18 @@ test('the complete list follows Frappe pagination beyond the first batch', async
     } finally { globalThis.fetch = originalFetch; }
 });
 
-test('master head options use distinct Values under Type only', async () => {
+test('master head options include the canonical heads and distinct values under Type', async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => Response.json({ data: [
         { type: 'Type', master_name: 'Line Name', active: 1 },
         { type: 'Type', master_name: 'Obsolete category', active: 0 },
+        { type: 'Type', master_name: 'Buyer', active: 1 },
         { type: 'Singer', master_name: 'juki', active: 1 },
         { type: ' type ', master_name: 'Line Name', active: 1 },
     ] });
     try {
-        assert.deepEqual(await generalMasterApi.heads(), ['Line Name', 'Obsolete category']);
+        assert.deepEqual((await generalMasterApi.heads()).sort(), [
+            'Buyer', 'Colour', 'Line Name', 'Machine Type', 'Obsolete category', 'Production Process', 'Size',
+        ]);
     } finally { globalThis.fetch = originalFetch; }
 });

@@ -1,9 +1,15 @@
+import LoadingIndicator from './loading-indicator'
+import { PencilIcon, CircleOffIcon } from 'lucide-react'
+import { useEntryGuard } from './entry-guard'
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
-import { MasterForm } from '@codexsun/ui/blocks/master-list'
-import { createDataTableColumnHelper, DataTableBlock, DataTableRowActions } from '@codexsun/ui/blocks/table'
+import { Route, Routes, useNavigate, useLocation, useParams } from 'react-router-dom'
+import EntryForm from './entry-form'
+import { createDataTableColumnHelper, DataTableBlock, DataTableFilterMenu, DataTableRowActions } from '@codexsun/ui/blocks/table'
 import { Button } from '@codexsun/ui/components/button'
+import { Badge } from '@codexsun/ui/components/badge'
 import { generalMasterApi } from './api'
+import { MasterEntryAccess, useMasterPermission } from './master-access'
+import { legacyMasterTypes, typeQuery } from './typed-masters'
 import GeneralMasterHead from './general-master-head'
 
 export const empty = { type: '', master_name: '', description: '', active: 'Active', tag: '' }
@@ -21,25 +27,29 @@ function ErrorNotice({ error, retry }) {
   </div> : null
 }
 
-function GeneralMasterList({ setHeaderAction }) {
+function GeneralMasterList({ setHeaderAction, type }) {
   const navigate = useNavigate()
+  const write = useMasterPermission('General Master', 'write')
+  const create = useMasterPermission('General Master', 'create')
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   async function load() {
-    setLoading(true)
     setError('')
-    try { setRecords(await generalMasterApi.list()) }
+    try {
+      const rows = await generalMasterApi.list()
+      setRecords(rows)
+    }
     catch (failure) { setError(failure.message) }
     finally { setLoading(false) }
   }
 
   useEffect(() => { load() }, [])
   useEffect(() => {
-    setHeaderAction({ label: 'New general master', onSelect: () => navigate('/general-masters/new') })
+    setHeaderAction(create.allowed ? { label: 'New general master', onSelect: () => navigate('/general-masters/new' + typeQuery(type)) } : null)
     return () => setHeaderAction(null)
-  }, [navigate, setHeaderAction])
+  }, [navigate, setHeaderAction, create.allowed, type])
 
   async function deactivate(record) {
     try { await generalMasterApi.deactivate(record.name); await load() }
@@ -47,33 +57,50 @@ function GeneralMasterList({ setHeaderAction }) {
   }
 
   const helper = createDataTableColumnHelper()
-  const open = record => navigate(`/general-masters/${encodeURIComponent(record.name)}/edit`)
+  const open = record => navigate(`/general-masters/${encodeURIComponent(record.name)}/edit` + typeQuery(type))
+  const heads = [...new Set([...Object.values(legacyMasterTypes), ...records.map(record => record.type).filter(Boolean)])].sort((a, b) => a.localeCompare(b))
+  const headCount = records.filter(record => record.type === type).length
+  const visibleRecords = type ? records.filter(record => record.type === type) : records
   const columns = ['type', 'master_name', 'description', 'active', 'tag'].map(key => helper.accessor(key, {
     header: fields.find(field => field.id === key).label,
-    cell: ({ row }) => <div data-field-label={fields.find(field => field.id === key).label}>{key === 'master_name'
+    cell: ({ row }) => <div data-field-label={fields.find(field => field.id === key).label}>{key === 'master_name' && write.allowed
       ? <button className="text-left font-medium underline-offset-4 hover:underline" onClick={() => open(row.original)}>{row.original.master_name}</button>
       : key === 'active' ? (row.original.active ? 'Active' : 'Inactive') : row.original[key] || '—'}</div>,
   }))
-  columns.push(helper.display({ id: 'actions', header: 'Actions', cell: ({ row }) =>
+  if (write.allowed) columns.push(helper.display({ id: 'actions', header: 'Actions', cell: ({ row }) =>
     <DataTableRowActions label={`Actions for ${row.original.master_name}`} actions={[
-      { id: 'edit', label: 'Edit', onSelect: () => navigate(`/general-masters/${encodeURIComponent(row.original.name)}/edit`) },
-      ...(row.original.active ? [{ id: 'deactivate', label: 'Deactivate', onSelect: () => deactivate(row.original) }] : []),
+      { id: 'edit', icon: <PencilIcon className="size-4" aria-hidden="true" />, label: 'Edit', onSelect: () => open(row.original) },
+      ...(row.original.active ? [{ id: 'deactivate', icon: <CircleOffIcon className="size-4" aria-hidden="true" />, label: 'Deactivate', onSelect: () => deactivate(row.original) }] : []),
     ]} />,
   }))
 
-  return <div className="logicx-master-list logicx-general-list flex min-w-0 flex-col px-4 py-4 sm:px-6">
-    <ErrorNotice error={error} retry={load} />
-    {loading ? <p role="status" className="p-6 text-sm">Loading general masters…</p> :
-      <DataTableBlock columns={columns} data={records} getRowId={record => record.name}
+  return <div className="lx-record-content logicx-master-list logicx-general-list">
+    <ErrorNotice error={error || write.error || create.error} retry={error ? load : write.error ? write.retry : create.retry} />
+    {loading ? <LoadingIndicator label="Loading general masters…" /> :
+      <DataTableBlock onRowClick={write.allowed ? open : undefined} columns={columns} data={visibleRecords} getRowId={record => record.name}
         getSearchText={record => fields.map(field => field.id === 'active' ? (record.active ? 'Active' : 'Inactive') : String(record[field.id] ?? '')).join(' ')}
-        filterOptions={[{ label: 'Active', value: '1' }, { label: 'Inactive', value: '0' }]}
-        getFilterValue={record => String(record.active)} itemLabel="general masters" pageWidth="full"
-        defaultPageSize={100} pageSizeOptions={[10, 20, 25, 50, 100]}
+        getColumnSearchValue={(record, columnId) => columnId === 'active' ? (record.active ? 'Active' : 'Inactive') : String(record[columnId] ?? '')}
+        toolbarFilters={<div className="flex items-center gap-2">
+          <DataTableFilterMenu label="Master Head filter" title="Master Head" activeCount={type ? 1 : 0}
+            onClear={() => navigate('/general-masters')}
+            onSelect={value => navigate('/general-masters' + typeQuery(value))}
+            options={[
+              { label: 'All heads', value: '', checked: !type, count: records.length },
+              ...heads.map(head => ({ label: head, value: head, checked: type === head, count: records.filter(record => record.type === head).length })),
+            ]} />
+          {type ? <Badge className="h-8 gap-2 rounded-md border bg-muted/50 px-2.5 text-foreground" variant="outline">
+            <span>{type}</span><span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">{headCount}</span>
+            <button aria-label={`Clear ${type} filter`} className="text-muted-foreground hover:text-foreground" onClick={() => navigate('/general-masters')} type="button">×</button>
+          </Badge> : null}
+        </div>}
+        filterOptions={[{ label: 'Active', value: '1', count: visibleRecords.filter(record => record.active).length }, { label: 'Inactive', value: '0', count: visibleRecords.filter(record => !record.active).length }]}
+        getFilterValue={record => record.active ? '1' : '0'} itemLabel="general masters" pageWidth="full"
+        fixedListPages
         emptyMessage="No general masters found." />}
   </div>
 }
 
-function GeneralMasterRecord({ create = false, setHeaderAction }) {
+function GeneralMasterRecord({ create = false, setHeaderAction, type }) {
   const { name } = useParams()
   const navigate = useNavigate()
   const [values, setValues] = useState(empty)
@@ -83,14 +110,15 @@ function GeneralMasterRecord({ create = false, setHeaderAction }) {
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const [error, setError] = useState('')
-  const dirty = JSON.stringify(values) !== JSON.stringify(initial)
+  const guard = useEntryGuard(values, initial, saving)
   const editable = true
+  const fixedType = type || (name && Object.values(legacyMasterTypes).includes(initial.type) ? initial.type : '')
 
   async function load() {
-    setLoading(true)
     setError('')
     try {
       const record = await generalMasterApi.get(name)
+      if (type && record.type !== type) throw new Error('This record belongs to a different Master Head.')
       const next = Object.fromEntries(Object.keys(empty).map(key => [key, String(record[key] ?? empty[key])]))
       next.active = record.active ? 'Active' : 'Inactive'
       setValues(next)
@@ -101,47 +129,20 @@ function GeneralMasterRecord({ create = false, setHeaderAction }) {
   }
 
   useEffect(() => {
-    if (create) { setValues(empty); setInitial(empty); setLoading(false) }
+    if (create) { setValues({ ...empty, type }); setInitial({ ...empty, type }); setLoading(false) }
     else load()
-  }, [name, create])
-
-  useEffect(() => {
-    if (!loading && loaded) document.getElementById('general-master-form-type')?.focus()
-  }, [loading, loaded])
-
-  useEffect(() => {
-    function preventLoss(event) { if (dirty) { event.preventDefault(); event.returnValue = '' } }
-    window.addEventListener('beforeunload', preventLoss)
-    return () => window.removeEventListener('beforeunload', preventLoss)
-  }, [dirty])
-
-  useEffect(() => {
-    if (!editable) return
-    function saveShortcut(event) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-        event.preventDefault()
-        if (!savingRef.current) document.getElementById('general-master-form')?.requestSubmit()
-      }
-    }
-    window.addEventListener('keydown', saveShortcut)
-    return () => window.removeEventListener('keydown', saveShortcut)
-  }, [editable])
+  }, [name, create, type])
 
   useEffect(() => {
     setHeaderAction(loading || !loaded ? null : editable
-      ? { label: saving ? 'Saving…' : 'Save', disabled: saving,
-          confirmLeave: () => !dirty || window.confirm('Discard your unsaved changes?'),
-          cancel: () => { if (!dirty || window.confirm('Discard your unsaved changes?')) navigate('/general-masters') },
+      ? { label: saving ? 'Saving…' : 'Save', disabled: saving, entry: true,
           title: create ? 'General Master / New' : 'General Master / Edit',
           onSelect: () => document.getElementById('general-master-form')?.requestSubmit() }
       : { label: 'Edit', title: 'General Master / ' + values.master_name,
           onSelect: () => navigate(`/general-masters/${encodeURIComponent(name)}/edit`) })
     return () => setHeaderAction(null)
-  }, [editable, create, loading, loaded, saving, dirty, name, values.master_name, navigate, setHeaderAction])
+  }, [editable, create, loading, loaded, saving, name, values.master_name, navigate, setHeaderAction])
 
-  function cancel() {
-    if (!dirty || window.confirm('Discard your unsaved changes?')) navigate('/general-masters')
-  }
 
   async function save(next) {
     if (savingRef.current) return
@@ -154,27 +155,30 @@ function GeneralMasterRecord({ create = false, setHeaderAction }) {
         throw new Error('Select an existing Master Head from the search results.')
       }
       await generalMasterApi.save(create ? null : name, next)
+      guard.saved()
       setInitial(next)
-      navigate('/general-masters')
+      navigate('/general-masters' + typeQuery(type), { replace: true })
     } catch (failure) { setError(failure.message) }
     finally { savingRef.current = false; setSaving(false) }
   }
 
-  return <div className="w-full p-6 lg:pr-[360px]">
-    <ErrorNotice error={error} retry={!create ? load : undefined} />
-    {loading ? <p role="status">Loading general master…</p> : !loaded ? null :
-      <fieldset disabled={saving}><MasterForm compact formId="general-master-form" title={create ? 'New general master' : 'Edit general master'}
+  return <div className="lx-record-content">
+    <ErrorNotice error={error} retry={!create && !loaded ? load : undefined} />
+    {loading ? <LoadingIndicator label="Loading general master…" /> : !loaded ? null :
+      <fieldset disabled={saving}><EntryForm compact formId="general-master-form" title={create ? 'New general master' : 'Edit general master'}
         fields={fields} values={values} onValueChange={(key, value) => setValues(current => ({ ...current, [key]: value }))}
-        renderField={(field, control) => field.id === 'type' ? <GeneralMasterHead {...control} /> : null}
-        onSubmit={save} onCancel={cancel} hideSubmitButton /></fieldset>}
+        renderField={(field, control) => field.id === 'type' ? (fixedType ? <input id={control.id} className="w-full rounded border bg-muted px-3 py-2" value={fixedType} readOnly /> : <GeneralMasterHead {...control} />) : null}
+        onSubmit={save} /></fieldset>}
   </div>
 }
 
 export default function GeneralMasterRoutes({ setHeaderAction }) {
+  const { pathname, search } = useLocation()
+  const type = new URLSearchParams(search).get('type') || ''
   return <Routes>
-    <Route index element={<GeneralMasterList setHeaderAction={setHeaderAction} />} />
-    <Route path="new" element={<GeneralMasterRecord key="new" create setHeaderAction={setHeaderAction} />} />
-    <Route path=":name/edit" element={<GeneralMasterRecord key="edit" setHeaderAction={setHeaderAction} />} />
-    <Route path=":name" element={<Navigate to="/general-masters" replace />} />
+    <Route index element={<GeneralMasterList key={type} type={type} setHeaderAction={setHeaderAction} />} />
+    <Route path="new" element={<MasterEntryAccess key={pathname + search} doctype="General Master" base="/general-masters" mode="new"><GeneralMasterRecord type={type} create setHeaderAction={setHeaderAction} /></MasterEntryAccess>} />
+    <Route path=":name/edit" element={<MasterEntryAccess key={pathname + search} doctype="General Master" base="/general-masters" mode="edit"><GeneralMasterRecord type={type} setHeaderAction={setHeaderAction} /></MasterEntryAccess>} />
+    <Route path=":name" element={<MasterEntryAccess key={pathname + search} doctype="General Master" base="/general-masters" mode="legacy"></MasterEntryAccess>} />
   </Routes>
 }

@@ -7,6 +7,7 @@ export const themeModes = [
 export type ThemeMode = (typeof themeModes)[number]['id']
 
 export const colorThemes = [
+  { id: 'silver', name: 'Silver', swatchClassName: 'bg-[#323236]' },
   { id: 'neutral', name: 'Neutral', swatchClassName: 'bg-zinc-700 dark:bg-zinc-300' },
   { id: 'blue', name: 'Blue', swatchClassName: 'bg-blue-600' },
   { id: 'violet', name: 'Violet', swatchClassName: 'bg-violet-600' },

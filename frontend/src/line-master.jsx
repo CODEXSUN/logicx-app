@@ -1,17 +1,20 @@
+import LoadingIndicator from './loading-indicator'
+import { PencilIcon } from 'lucide-react'
+import { useEntryGuard } from './entry-guard'
 import { useEffect, useRef, useState } from 'react'
-import { Route, Routes, useNavigate, useParams } from 'react-router-dom'
-import { MasterForm } from '@codexsun/ui/blocks/master-list'
+import { Route, Routes, useNavigate, useLocation, useParams } from 'react-router-dom'
+import EntryForm from './entry-form'
 import { createDataTableColumnHelper, DataTableBlock, DataTableRowActions } from '@codexsun/ui/blocks/table'
 import { Button } from '@codexsun/ui/components/button'
+import { MasterEntryAccess, useMasterPermission } from './master-access'
 import { lineMasterApi } from './api'
 
-const empty = { factory: '', floor: '', area: '', line_no: '' }
 const fields = [
-  { id: 'factory', label: 'Factory', required: true },
-  { id: 'floor', label: 'Floor', required: true },
-  { id: 'area', label: 'Area', required: true },
   { id: 'line_no', label: 'Line No', required: true },
+  { id: 'line_name', label: 'Line Name', required: true },
+  { id: 'description', label: 'Description', type: 'textarea' },
 ]
+const empty = Object.fromEntries(fields.map(field => [field.id, '']))
 
 function ErrorNotice({ error, retry }) {
   return error ? <div role="alert" className="m-4 rounded-md border border-destructive/40 p-3 text-sm text-destructive">
@@ -21,6 +24,8 @@ function ErrorNotice({ error, retry }) {
 
 function LineMasterList({ setHeaderAction }) {
   const navigate = useNavigate()
+  const write = useMasterPermission('Line Master', 'write')
+  const create = useMasterPermission('Line Master', 'create')
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -35,37 +40,36 @@ function LineMasterList({ setHeaderAction }) {
 
   useEffect(() => { load() }, [])
   useEffect(() => {
-    setHeaderAction({ label: 'New line master', onSelect: () => navigate('/line-masters/new') })
+    setHeaderAction(create.allowed ? { label: 'New line master', onSelect: () => navigate('/line-masters/new') } : null)
     return () => setHeaderAction(null)
-  }, [navigate, setHeaderAction])
+  }, [navigate, setHeaderAction, create.allowed])
 
   const helper = createDataTableColumnHelper()
-  const open = record => navigate(`/line-masters/${encodeURIComponent(record.name)}`)
-  const columns = ['name', 'factory', 'floor', 'area', 'line_no'].map(key => helper.accessor(key, {
-    header: key === 'name' ? 'Serial No' : fields.find(field => field.id === key).label,
-    cell: ({ row }) => <div data-field-label={key === 'name' ? 'Serial No' : fields.find(field => field.id === key).label}>{key === 'name'
-      ? <button className="text-left font-medium underline-offset-4 hover:underline" onClick={() => open(row.original)}>{row.original.name}</button>
-      : row.original[key] || '—'}</div>,
+  const open = record => navigate(`/line-masters/${encodeURIComponent(record.name)}/edit`)
+  const columns = fields.map(({ id, label }) => helper.accessor(id, {
+    header: label,
+    cell: ({ row, getValue }) => <div data-field-label={label}>{id === 'line_no' && write.allowed
+      ? <button className="text-left font-medium underline-offset-4 hover:underline" onClick={() => open(row.original)}>{getValue()}</button>
+      : getValue() || '—'}</div>,
   }))
-  columns.push(helper.display({ id: 'actions', header: 'Actions', cell: ({ row }) =>
+  if (write.allowed) columns.push(helper.display({ id: 'actions', header: 'Actions', cell: ({ row }) =>
     <DataTableRowActions label={`Actions for ${row.original.name}`} actions={[
-      { id: 'view', label: 'View', onSelect: () => open(row.original) },
-      { id: 'edit', label: 'Edit', onSelect: () => navigate(`/line-masters/${encodeURIComponent(row.original.name)}/edit`) },
+      { id: 'edit', icon: <PencilIcon className="size-4" aria-hidden="true" />, label: 'Edit', onSelect: () => open(row.original) },
     ]} />,
   }))
 
-  return <div className="logicx-master-list logicx-line-list flex min-w-0 flex-col px-4 py-4 sm:px-6">
-    <ErrorNotice error={error} retry={load} />
-    {loading ? <p role="status" className="p-6 text-sm">Loading line masters…</p> :
-      <DataTableBlock columns={columns} data={records} getRowId={record => record.name}
+  return <div className="lx-record-content logicx-master-list logicx-line-list">
+    <ErrorNotice error={error || write.error || create.error} retry={error ? load : write.error ? write.retry : create.retry} />
+    {loading ? <LoadingIndicator label="Loading line masters…" /> :
+      <DataTableBlock onRowClick={write.allowed ? open : undefined} columns={columns} data={records} getRowId={record => record.name}
         getSearchText={record => [record.name, ...fields.map(field => record[field.id])].join(' ')}
         itemLabel="line masters" pageWidth="full"
-        defaultPageSize={100} pageSizeOptions={[10, 20, 25, 50, 100]}
+        fixedListPages
         emptyMessage="No line masters found." />}
   </div>
 }
 
-function LineMasterRecord({ edit = false, create = false, setHeaderAction }) {
+function LineMasterRecord({ create = false, setHeaderAction }) {
   const { name } = useParams()
   const navigate = useNavigate()
   const [values, setValues] = useState(empty)
@@ -75,8 +79,8 @@ function LineMasterRecord({ edit = false, create = false, setHeaderAction }) {
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const [error, setError] = useState('')
-  const dirty = JSON.stringify(values) !== JSON.stringify(initial)
-  const editable = edit || create
+  const guard = useEntryGuard(values, initial, saving)
+
 
   async function load() {
     setLoading(true)
@@ -96,39 +100,14 @@ function LineMasterRecord({ edit = false, create = false, setHeaderAction }) {
     else load()
   }, [name, create])
 
-  useEffect(() => {
-    function preventLoss(event) { if (dirty) { event.preventDefault(); event.returnValue = '' } }
-    window.addEventListener('beforeunload', preventLoss)
-    return () => window.removeEventListener('beforeunload', preventLoss)
-  }, [dirty])
 
   useEffect(() => {
-    if (!editable) return
-    function saveShortcut(event) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-        event.preventDefault()
-        if (!savingRef.current) document.getElementById('line-master-form')?.requestSubmit()
-      }
-    }
-    window.addEventListener('keydown', saveShortcut)
-    return () => window.removeEventListener('keydown', saveShortcut)
-  }, [editable])
-
-  useEffect(() => {
-    setHeaderAction(loading || !loaded ? null : editable
-      ? { label: saving ? 'Saving…' : 'Save', disabled: saving,
-          confirmLeave: () => !dirty || window.confirm('Discard your unsaved changes?'),
-          cancel: () => { if (!dirty || window.confirm('Discard your unsaved changes?')) navigate('/line-masters') },
+    setHeaderAction(loading || !loaded ? null : { label: saving ? 'Saving…' : 'Save', disabled: saving, entry: true,
           title: create ? 'Line Master / New' : 'Line Master / Edit',
-          onSelect: () => document.getElementById('line-master-form')?.requestSubmit() }
-      : { label: 'Edit', title: 'Line Master / ' + name,
-          onSelect: () => navigate(`/line-masters/${encodeURIComponent(name)}/edit`) })
+          onSelect: () => document.getElementById('line-master-form')?.requestSubmit() })
     return () => setHeaderAction(null)
-  }, [editable, create, loading, loaded, saving, dirty, name, navigate, setHeaderAction])
+  }, [create, loading, loaded, saving, setHeaderAction])
 
-  function cancel() {
-    if (!dirty || window.confirm('Discard your unsaved changes?')) navigate('/line-masters')
-  }
 
   async function save(next) {
     if (savingRef.current) return
@@ -136,36 +115,29 @@ function LineMasterRecord({ edit = false, create = false, setHeaderAction }) {
     setSaving(true)
     setError('')
     try {
-      const record = await lineMasterApi.save(create ? null : name, next)
+      await lineMasterApi.save(create ? null : name, next)
+      guard.saved()
       setInitial(next)
-      navigate(`/line-masters/${encodeURIComponent(record.name)}`)
+      navigate('/line-masters', { replace: true })
     } catch (failure) { setError(failure.message) }
     finally { savingRef.current = false; setSaving(false) }
   }
 
-  return <div className="mx-auto w-full max-w-[1100px] p-6">
-    <ErrorNotice error={error} retry={!create ? load : undefined} />
-    {loading ? <p role="status">Loading line master…</p> : !loaded ? null : editable ?
-      <fieldset disabled={saving}><MasterForm formId="line-master-form" title={create ? 'New line master' : 'Edit line master'}
+  return <div className="lx-record-content">
+    <ErrorNotice error={error} retry={!create && !loaded ? load : undefined} />
+    {loading ? <LoadingIndicator label="Loading line master…" /> : !loaded ? null :
+      <fieldset disabled={saving}><EntryForm formId="line-master-form" title={create ? 'New line master' : 'Edit line master'}
         description={create ? 'Serial No is assigned automatically when saved.' : `Serial No: ${name}`} fields={fields} values={values} onValueChange={(key, value) => setValues(current => ({ ...current, [key]: value }))}
-        onSubmit={save} onCancel={cancel} hideSubmitButton /></fieldset> :
-      <section className="space-y-6">
-        <div className="flex items-center justify-between"><h1 className="text-xl font-semibold">{name}</h1>
-          <Button variant="outline" onClick={() => navigate('/line-masters')}>Back to list</Button></div>
-        <dl className="grid gap-5 rounded-lg border p-6 sm:grid-cols-2">
-          <div><dt className="text-sm text-muted-foreground">Serial No</dt><dd className="mt-1">{name}</dd></div>
-          {fields.map(field => <div key={field.id}><dt className="text-sm text-muted-foreground">{field.label}</dt>
-            <dd className="mt-1 whitespace-pre-wrap">{values[field.id] || '—'}</dd></div>)}
-        </dl>
-      </section>}
+        onSubmit={save} /></fieldset>}
   </div>
 }
 
 export default function LineMasterRoutes({ setHeaderAction }) {
+  const { pathname } = useLocation()
   return <Routes>
     <Route index element={<LineMasterList setHeaderAction={setHeaderAction} />} />
-    <Route path="new" element={<LineMasterRecord key="new" create setHeaderAction={setHeaderAction} />} />
-    <Route path=":name/edit" element={<LineMasterRecord key="edit" edit setHeaderAction={setHeaderAction} />} />
-    <Route path=":name" element={<LineMasterRecord key="show" setHeaderAction={setHeaderAction} />} />
+    <Route path="new" element={<MasterEntryAccess key={pathname} doctype="Line Master" base="/line-masters" mode="new"><LineMasterRecord create setHeaderAction={setHeaderAction} /></MasterEntryAccess>} />
+    <Route path=":name/edit" element={<MasterEntryAccess key={pathname} doctype="Line Master" base="/line-masters" mode="edit"><LineMasterRecord setHeaderAction={setHeaderAction} /></MasterEntryAccess>} />
+    <Route path=":name" element={<MasterEntryAccess key={pathname} doctype="Line Master" base="/line-masters" mode="legacy"></MasterEntryAccess>} />
   </Routes>
 }

@@ -45,7 +45,8 @@ export function ThemeProvider({
     readColorTheme(colorStorageKey, defaultColorTheme),
   )
   const [theme, setThemeState] = React.useState<ThemeMode>(() => readTheme(storageKey, defaultTheme))
-  const resolvedTheme = resolveTheme(theme)
+  const systemDark = React.useSyncExternalStore(subscribeToSystemTheme, systemIsDark, () => false)
+  const resolvedTheme = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme
 
   const setColorTheme = React.useCallback(
     (nextTheme: ColorThemeId) => {
@@ -62,17 +63,17 @@ export function ThemeProvider({
     [storageKey],
   )
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     document.documentElement.setAttribute(COLOR_THEME_ATTRIBUTE, colorTheme)
   }, [colorTheme])
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     document.documentElement.classList.remove('dark', 'light')
     document.documentElement.classList.add(resolvedTheme)
     document.documentElement.style.colorScheme = resolvedTheme
   }, [resolvedTheme])
   React.useEffect(() => subscribeToStorage(colorStorageKey, defaultColorTheme, setColorThemeState), [colorStorageKey, defaultColorTheme])
   React.useEffect(() => subscribeToStorage(storageKey, defaultTheme, setThemeState), [defaultTheme, storageKey])
-  React.useEffect(() => subscribeToSystemTheme(theme, setThemeState), [theme])
+
 
   return (
     <ThemeContext.Provider value={{ resolvedTheme, setTheme, theme }}>
@@ -103,9 +104,8 @@ function readTheme(storageKey: string, fallback: ThemeMode): ThemeMode {
   return isThemeMode(value ?? undefined) ? (value as ThemeMode) : fallback
 }
 
-function resolveTheme(theme: ThemeMode): 'dark' | 'light' {
-  if (theme !== 'system') return theme
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+function systemIsDark() {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
 function subscribeToStorage<T extends string>(storageKey: string, fallback: T, setValue: (value: T) => void) {
@@ -116,10 +116,8 @@ function subscribeToStorage<T extends string>(storageKey: string, fallback: T, s
   return () => window.removeEventListener('storage', sync)
 }
 
-function subscribeToSystemTheme(theme: ThemeMode, setTheme: (theme: ThemeMode) => void) {
-  if (theme !== 'system') return undefined
+function subscribeToSystemTheme(sync: () => void) {
   const media = window.matchMedia('(prefers-color-scheme: dark)')
-  const sync = () => setTheme('system')
   media.addEventListener('change', sync)
   return () => media.removeEventListener('change', sync)
 }
