@@ -1,5 +1,5 @@
 Status: partial
-Proof:
+Proof: Node and Python suites plus assets build passed (details below).
 
 | Check | Result | Detail |
 | --- | --- | --- |
