@@ -1,0 +1,131 @@
+name: logicx-app
+
+x-lan-build: &lan-build
+  context: ..
+  dockerfile: .container/Dockerfile-lan
+x-owner-labels: &owner-labels
+  io.logicx.owner: logicx-app
+
+services:
+  init:
+    image: ${LOGICX_IMAGE:?pin LOGICX_IMAGE to a built commit image}
+    build: *lan-build
+    labels: *owner-labels
+    restart: "no"
+    env_file: /opt/cx-apps/logicx-app/private/runtime.env
+    environment:
+      LOGICX_LAN_INIT: "1"
+    user: "0:0"
+    entrypoint: ["/bin/bash", "-lc"]
+    command:
+      - >-
+        set -e; install -o frappe -g 0 -m 600 /run/secrets/logicx-install.json /tmp/logicx-install.json;
+        trap 'rm -f /tmp/logicx-install.json' EXIT;
+        runuser -u frappe --preserve-environment -- /home/frappe/frappe-bench/env/bin/python /opt/logicx/lan_init.py
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+      - /opt/cx-apps/logicx-app/private/logicx-install.json:/run/secrets/logicx-install.json:ro
+    networks: [private, infrastructure]
+    profiles: [setup]
+
+  backend:
+    image: ${LOGICX_IMAGE:?pin LOGICX_IMAGE to a built commit image}
+    build: *lan-build
+    labels: *owner-labels
+    restart: unless-stopped
+    env_file: /opt/cx-apps/logicx-app/private/runtime.env
+    command: ["/bin/bash", "-lc", "bench serve --port 8000"]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+    networks: [private, infrastructure]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-H", "Host: logicx.localhost", "http://127.0.0.1:8000/api/method/ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+
+  websocket:
+    image: ${LOGICX_IMAGE:?pin LOGICX_IMAGE to a built commit image}
+    build: *lan-build
+    labels: *owner-labels
+    restart: unless-stopped
+    env_file: /opt/cx-apps/logicx-app/private/runtime.env
+    command: ["/bin/bash", "-lc", "bench socketio"]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+    networks: [private, infrastructure]
+
+  queue-short:
+    image: ${LOGICX_IMAGE:?pin LOGICX_IMAGE to a built commit image}
+    build: *lan-build
+    labels: *owner-labels
+    restart: unless-stopped
+    env_file: /opt/cx-apps/logicx-app/private/runtime.env
+    command: ["/bin/bash", "-lc", "bench worker --queue short,default"]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+    networks: [private, infrastructure]
+
+  queue-long:
+    image: ${LOGICX_IMAGE:?pin LOGICX_IMAGE to a built commit image}
+    build: *lan-build
+    labels: *owner-labels
+    restart: unless-stopped
+    env_file: /opt/cx-apps/logicx-app/private/runtime.env
+    command: ["/bin/bash", "-lc", "bench worker --queue long"]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+    networks: [private, infrastructure]
+
+  scheduler:
+    image: ${LOGICX_IMAGE:?pin LOGICX_IMAGE to a built commit image}
+    build: *lan-build
+    labels: *owner-labels
+    restart: unless-stopped
+    env_file: /opt/cx-apps/logicx-app/private/runtime.env
+    command: ["/bin/bash", "-lc", "bench schedule"]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+    networks: [private, infrastructure]
+
+  nginx:
+    image: nginx:stable-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    labels: *owner-labels
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${LOGICX_LAN_BIND:-192.168.1.200}:${LOGICX_LAN_PORT:-28400}:8080"
+    volumes:
+      - ./lan-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - sites:/home/frappe/frappe-bench/sites:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/method/ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+
+networks:
+  private:
+  infrastructure:
+    external: true
+    name: cx-network
+
+volumes:
+  sites:
+    name: logicx-app_sites
+    labels:
+      io.logicx.owner: logicx-app
+  logs:
+    name: logicx-app_logs
+    labels:
+      io.logicx.owner: logicx-app
