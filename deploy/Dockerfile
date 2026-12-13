@@ -29,8 +29,7 @@ COPY --chown=frappe:0 logicx_app /workspace/logicx-app/logicx_app
 COPY --chown=frappe:0 pyproject.toml README.md license.txt /workspace/logicx-app/
 COPY --chown=frappe:0 .container/lan_init.py /opt/logicx/lan_init.py
 RUN ln -s /workspace/logicx-app/logicx_app /home/frappe/frappe-bench/apps/logicx_app \
-    && mkdir -p /home/frappe/frappe-bench/sites/assets/logicx_app \
-    && chown -R frappe:0 /home/frappe/frappe-bench /workspace/logicx-app
+    && test -d /home/frappe/frappe-bench/sites/assets/logicx_app
 WORKDIR /home/frappe/frappe-bench
 ENV HOME=/home/frappe
 USER frappe
