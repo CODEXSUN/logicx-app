@@ -80,6 +80,17 @@ site_table_count() {
     "SELECT count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p');"
 }
 
+reset_incomplete_database() {
+  local installation
+  installation="$(config_value installation)"
+  verify_postgres
+  pg_query_stdin <<SQL
+DROP DATABASE $DATABASE WITH (FORCE);
+CREATE DATABASE $DATABASE OWNER $DB_USER;
+COMMENT ON DATABASE $DATABASE IS 'logicx-app:$installation';
+SQL
+}
+
 redis_query() {
   local db="$1"; shift
   docker exec cx-redis sh -ec \
@@ -306,11 +317,12 @@ prepare_redis() {
     [[ -n "$owner" ]] || redis_query "$db" SET "$MARKER_KEY" "$installation" NX >/dev/null
   done
   redis_query 0 ACL SETUSER "$user" reset on "#$hash" '~*' '&*' \
-    +@read +@write +@string +@hash +@list +@set +@sortedset +@stream +@scripting +@connection +@pubsub \
+    +@read +@write +@keyspace +@string +@hash +@list +@set +@sortedset +@stream +@scripting +@connection +@pubsub \
     -@admin -@dangerous -flushdb -flushall -swapdb -migrate -restore -select "+select|$CACHE_DB" "+select|$QUEUE_DB" >/dev/null
   for db in "$CACHE_DB" "$QUEUE_DB"; do
     [[ "$(redis_query 0 ACL DRYRUN "$user" SELECT "$db")" == OK ]] || die "Redis account cannot select DB $db"
   done
+  [[ "$(redis_query 0 ACL DRYRUN "$user" KEYS '*')" == OK ]] || die 'Redis account cannot inspect cache keys'
   if [[ "$(redis_query 0 ACL DRYRUN "$user" SELECT 0 2>/dev/null || true)" == OK ]]; then
     die 'Redis account can select an unreserved database'
   fi
@@ -387,10 +399,9 @@ setup() {
     install_complete=true
     for app in frappe erpnext logicx_app; do [[ " $installed " == *" $app "* ]] || install_complete=false; done
     if [[ "$install_complete" != true ]]; then
-      table_count="$(site_table_count)"
-      [[ "$table_count" == 0 ]] || die 'incomplete Frappe site has database tables; site and database were left untouched'
       site_marker="$(compose run --rm --no-deps --entrypoint /bin/bash backend -lc "cat 'sites/$SITE/.logicx-init-incomplete' 2>/dev/null || true")"
       [[ "$site_marker" == "$(config_value installation)" ]] || die 'incomplete site has no matching LogicX marker; it was left untouched'
+      reset_incomplete_database
       compose run --rm --no-deps --entrypoint /bin/bash backend -lc "rm -rf -- 'sites/$SITE'"
     else
       printf 'Existing fully installed Frappe site found; initial installer was skipped.\n'
