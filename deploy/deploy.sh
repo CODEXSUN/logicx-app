@@ -5,6 +5,14 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 WORKSPACE_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
 ENV_FILE="$SCRIPT_DIR/.env"
 COMPOSE_FILE="$SCRIPT_DIR/compose.yaml"
+
+if [[ -f "$ENV_FILE" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
+fi
+
 PROJECT="logicx-app"
 SITE="logicx.localhost"
 DATABASE="${LOGICX_DB_NAME:-logicx_app_db}"
@@ -14,14 +22,6 @@ PG_PORT="${LOGICX_DB_PORT:-5432}"
 CODEXSUN_ENV="${CODEXSUN_DEPLOY_ENV:-$HOME/cx/codexsun/deploy/.env}"
 ADMIN_PASSWORD="${LOGICX_ADMIN_PASS:-}"
 MARKER_KEY="__logicx_app_owner__"
-
-if [[ -f "$ENV_FILE" ]]; then
-  set -a
-  # shellcheck disable=SC1090
-  source "$ENV_FILE"
-  set +a
-fi
-
 LOGICX_REPO="${LOGICX_REPO:-$WORKSPACE_ROOT}"
 PRIVATE_DIR="${LOGICX_PRIVATE_DIR:-$HOME/.cxship/logicx-app/private}"
 BIND_ADDR="${LOGICX_LAN_BIND:-127.0.0.1}"

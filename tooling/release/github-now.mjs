@@ -85,7 +85,7 @@ async function main() {
   if (!selected.noBump && !selected.dryRun) {
     for (const file of selected.paths) if (file === ".env" || file.endsWith("/.env")) throw new Error("Private .env files cannot be staged.");
   }
-  if (alreadyBumped && selected.title?.trim() !== latestEntry.title) throw new Error("The pending changelog title differs from --title.");
+  if (!selected.noBump && alreadyBumped && selected.title?.trim() !== latestEntry.title) throw new Error("The pending changelog title differs from --title.");
   const subject = selected.message ?? (selected.noBump ? commitSubject(latestEntry) : `#${Number(version.split(".")[2])} - ${selected.title.trim()}`);
   const review = renderReview({ version, subject, branch, files: [...new Set([...currentChanges, ...paths])] });
   if (selected.dryRun) { process.stdout.write(`${review}\nDry run only. No files, commits, or remotes changed.\n`); return; }
