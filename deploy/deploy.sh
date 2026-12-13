@@ -318,11 +318,13 @@ prepare_redis() {
   done
   redis_query 0 ACL SETUSER "$user" reset on "#$hash" '~*' '&*' \
     +@read +@write +@string +@hash +@list +@set +@sortedset +@stream +@scripting +@connection +@pubsub \
-    -@admin -@dangerous -flushdb -flushall -swapdb -migrate -restore +keys -select "+select|$CACHE_DB" "+select|$QUEUE_DB" >/dev/null
+    -@admin -@dangerous -flushdb -flushall -swapdb -migrate -restore +keys +@transaction -select "+select|$CACHE_DB" "+select|$QUEUE_DB" >/dev/null
   for db in "$CACHE_DB" "$QUEUE_DB"; do
     [[ "$(redis_query 0 ACL DRYRUN "$user" SELECT "$db")" == OK ]] || die "Redis account cannot select DB $db"
   done
   [[ "$(redis_query 0 ACL DRYRUN "$user" KEYS '*')" == OK ]] || die 'Redis account cannot inspect cache keys'
+  [[ "$(redis_query 0 ACL DRYRUN "$user" MULTI)" == OK ]] || die 'Redis account cannot start transactions'
+  [[ "$(redis_query 0 ACL DRYRUN "$user" EXEC)" == OK ]] || die 'Redis account cannot execute transactions'
   if [[ "$(redis_query 0 ACL DRYRUN "$user" SELECT 0 2>/dev/null || true)" == OK ]]; then
     die 'Redis account can select an unreserved database'
   fi
