@@ -68,6 +68,7 @@ def initialize() -> None:
             shutil.copy2(source, target)
     import frappe
     from frappe.installer import _new_site
+    os.chdir(sites)
     frappe.init(SITE, sites_path=str(sites), new_site=True)
     _new_site(
         db_name=values['database'], site=SITE, db_type='postgres', db_user=values['database_user'],
@@ -75,6 +76,7 @@ def initialize() -> None:
         setup_db=False, admin_password=values['admin_password'],
         install_apps=['erpnext', 'logicx_app'],
     )
+    os.chdir(BENCH)
     (site / 'site_config.json').chmod(0o600)
     frappe.init(site=SITE, sites_path=str(sites))
     frappe.connect()

@@ -20,7 +20,7 @@ x-runtime: &runtime
     - no-new-privileges:true
   volumes:
     - sites:/home/frappe/frappe-bench/sites
-    - logs:/home/frappe/logs
+    - logs:/home/frappe/frappe-bench/logs
   networks:
     - private
     - infrastructure
@@ -45,7 +45,7 @@ services:
         runuser -u frappe --preserve-environment -- /home/frappe/frappe-bench/env/bin/python /opt/logicx/lan_init.py
     volumes:
       - sites:/home/frappe/frappe-bench/sites
-      - logs:/home/frappe/logs
+      - logs:/home/frappe/frappe-bench/logs
       - ${LOGICX_PRIVATE_DIR:?set LOGICX_PRIVATE_DIR in deploy/.env}/logicx-install.json:/run/secrets/logicx-install.json:ro
     networks: [private, infrastructure]
 
