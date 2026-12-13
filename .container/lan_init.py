@@ -58,8 +58,10 @@ def initialize() -> None:
     target_assets.mkdir(exist_ok=True)
     for source in assets.iterdir():
         target = target_assets / source.name
+        # Docker seeds a new named volume from the image's built-in site assets.
+        # Preserve those entries and fill only entries missing from an existing volume.
         if target.exists() or target.is_symlink():
-            raise RuntimeError('Existing assets found; preserve them and inspect ownership')
+            continue
         if source.is_dir():
             shutil.copytree(source, target)
         else:
