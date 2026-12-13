@@ -68,6 +68,18 @@ pg_query() {
     <<<"$1"
 }
 
+pg_database_query() {
+  local database="$1" query="$2"
+  docker exec -i cx-postgres sh -ec \
+    'export PGPASSWORD="$POSTGRES_PASSWORD"; database="$1"; shift; exec psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -At -U "$POSTGRES_USER" -d "$database"' \
+    psql "$database" <<<"$query"
+}
+
+site_table_count() {
+  pg_database_query "$DATABASE" \
+    "SELECT count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p');"
+}
+
 redis_query() {
   local db="$1"; shift
   docker exec cx-redis sh -ec \
@@ -358,6 +370,7 @@ verify() {
 }
 
 setup() {
+  local installed install_complete site_marker table_count app
   audit || die 'audit has blockers; no deployment resources were changed'
   mkdir -p -- "$PRIVATE_DIR"
   chmod 700 "$PRIVATE_DIR"
@@ -368,9 +381,24 @@ setup() {
   prepare_redis
   compose config --quiet
   compose build backend
-  if compose run --rm --no-deps --entrypoint /bin/bash backend -lc "test -f sites/$SITE/site_config.json" >/dev/null 2>&1; then
-    printf 'Existing owned Frappe site found; initial installer was skipped.\n'
-  else
+  install_complete=false
+  if compose run --rm --no-deps --entrypoint /bin/bash backend -lc "test -d sites/$SITE" >/dev/null 2>&1; then
+    installed="$(compose run --rm --no-deps --entrypoint /bin/bash backend -lc "bench --site '$SITE' list-apps" 2>/dev/null || true)"
+    install_complete=true
+    for app in frappe erpnext logicx_app; do [[ " $installed " == *" $app "* ]] || install_complete=false; done
+    if [[ "$install_complete" != true ]]; then
+      table_count="$(site_table_count)"
+      [[ "$table_count" == 0 ]] || die 'incomplete Frappe site has database tables; site and database were left untouched'
+      site_marker="$(compose run --rm --no-deps --entrypoint /bin/bash backend -lc "cat 'sites/$SITE/.logicx-init-incomplete' 2>/dev/null || true")"
+      [[ "$site_marker" == "$(config_value installation)" ]] || die 'incomplete site has no matching LogicX marker; it was left untouched'
+      compose run --rm --no-deps --entrypoint /bin/bash backend -lc "rm -rf -- 'sites/$SITE'"
+    else
+      printf 'Existing fully installed Frappe site found; initial installer was skipped.\n'
+    fi
+  fi
+  if [[ "$install_complete" != true ]]; then
+    table_count="$(site_table_count)"
+    [[ "$table_count" == 0 ]] || die 'PostgreSQL database contains tables without a complete site; it was left untouched'
     compose --profile install run --rm --no-deps site-init
   fi
   compose up -d --no-build --wait

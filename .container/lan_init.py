@@ -69,13 +69,20 @@ def initialize() -> None:
     import frappe
     from frappe.installer import _new_site
     os.chdir(sites)
-    frappe.init(SITE, sites_path=str(sites), new_site=True)
-    _new_site(
-        db_name=values['database'], site=SITE, db_type='postgres', db_user=values['database_user'],
-        db_password=values['database_password'], db_host=values['database_host'], db_port=values['database_port'],
-        setup_db=False, admin_password=values['admin_password'],
-        install_apps=['erpnext', 'logicx_app'],
-    )
+    try:
+        frappe.init(SITE, sites_path=str(sites), new_site=True)
+        _new_site(
+            db_name=values['database'], site=SITE, db_type='postgres', db_user=values['database_user'],
+            db_password=values['database_password'], db_host=values['database_host'], db_port=values['database_port'],
+            setup_db=False, admin_password=values['admin_password'],
+            install_apps=['erpnext', 'logicx_app'],
+        )
+    except BaseException:
+        if site.is_dir():
+            marker = site / '.logicx-init-incomplete'
+            marker.write_text(values['installation'] + '\n')
+            marker.chmod(0o600)
+        raise
     os.chdir(BENCH)
     (site / 'site_config.json').chmod(0o600)
     frappe.init(site=SITE, sites_path=str(sites))
