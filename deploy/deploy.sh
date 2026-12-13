@@ -317,8 +317,8 @@ prepare_redis() {
     [[ -n "$owner" ]] || redis_query "$db" SET "$MARKER_KEY" "$installation" NX >/dev/null
   done
   redis_query 0 ACL SETUSER "$user" reset on "#$hash" '~*' '&*' \
-    +@read +@write +@keyspace +@string +@hash +@list +@set +@sortedset +@stream +@scripting +@connection +@pubsub \
-    -@admin -@dangerous -flushdb -flushall -swapdb -migrate -restore -select "+select|$CACHE_DB" "+select|$QUEUE_DB" >/dev/null
+    +@read +@write +@string +@hash +@list +@set +@sortedset +@stream +@scripting +@connection +@pubsub \
+    -@admin -@dangerous -flushdb -flushall -swapdb -migrate -restore +keys -select "+select|$CACHE_DB" "+select|$QUEUE_DB" >/dev/null
   for db in "$CACHE_DB" "$QUEUE_DB"; do
     [[ "$(redis_query 0 ACL DRYRUN "$user" SELECT "$db")" == OK ]] || die "Redis account cannot select DB $db"
   done
