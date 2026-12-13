@@ -11,7 +11,7 @@ import { validateDevelopmentCompose } from './dev-policy.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const operator = path.resolve(root, '../../devkit/codeship');
-const directory = path.join(root, '.codeship/development');
+const directory = path.join(root, '.cxship/development');
 const stateFile = path.join(directory, 'state.json');
 const versions = JSON.parse(readFileSync(path.join(import.meta.dirname, 'dev-versions.json')));
 const image = 'logicx-dev-runtime:' + versions.frappe.slice(0, 12) + '-' + versions.erpnext.slice(0, 12);
@@ -69,7 +69,7 @@ function execute(program, args, options = {}) {
             const file = path.join(directory, 'last-error.txt');
             writeFile(file, detail, { mode: 0o600 }).catch(() => {});
         }
-        throw Error(`${program} failed during ${phase}; inspect .codeship/development/last-error.txt privately`);
+        throw Error(`${program} failed during ${phase}; inspect .cxship/development/last-error.txt privately`);
     }
 }
 

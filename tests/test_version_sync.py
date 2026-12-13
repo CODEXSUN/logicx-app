@@ -64,11 +64,12 @@ class VersionSync(unittest.TestCase):
         path.write_text(path.read_text().replace(f'Current version: {self.version}', f'Current version: {self.version}0'))
         self.assertTrue(any('changelog current version' in failure for failure in module.check_versions(self.root)[1]))
 
-    def test_pinned_release_adapter_mismatch_fails(self):
-        path = self.root / '.container/prepare-release.mjs'
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("const tag = 'v-0.0.0';")
-        self.assertTrue(any('release tag references' in failure for failure in module.check_versions(self.root)[1]))
+	def test_deployment_adapters_must_share_the_approved_release_version(self):
+		path = self.root / '.container'
+		path.mkdir(parents=True, exist_ok=True)
+		(path / 'prepare-release.mjs').write_text("const tag = 'v-0.1.6';")
+		(path / 'ubuntu.mjs').write_text("const tag = 'v-0.1.5';")
+		self.assertTrue(any('disagree about their approved release version' in failure for failure in module.check_versions(self.root)[1]))
 
     def test_hardcoded_status_instead_of_build_binding_fails(self):
         path = self.root / 'frontend/src/logicx-product-workspace.jsx'

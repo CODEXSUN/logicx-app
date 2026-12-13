@@ -5,7 +5,7 @@ import {randomBytes} from 'node:crypto';
 import path from 'node:path';
 import {stack} from './stack.mjs';
 const image=process.argv[2];if(!/^sha256:[a-f0-9]{64}$/.test(image??''))throw Error('Select the built candidate image ID');
-const project='logicx-smoke-'+randomBytes(5).toString('hex'),directory=path.resolve('.codeship',project),infra=project+'_infra';
+const project='logicx-smoke-'+randomBytes(5).toString('hex'),directory=path.resolve('.cxship',project),infra=project+'_infra';
 mkdirSync(directory,{recursive:true,mode:0o700});
 const values={site:'logicx.localhost',database:'logicx_app',db_user:'logicx_app',db_password:'disposable-app-only',admin_email:'admin@tenant.com',admin_password:'disposable-admin-only',redis_password:'disposable-redis-only'};
 writeFileSync(directory+'/logicx-install.json',JSON.stringify(values),{mode:0o444});

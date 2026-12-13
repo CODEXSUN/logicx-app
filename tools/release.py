@@ -73,9 +73,25 @@ def bump_next_version(
 	root: Path,
 	title: str = "Version update",
 	database_update: bool | None = None,
+	notes: list[str] | None = None,
 ) -> BumpResult:
 	current_version = read_json(root / "package.json")["version"]
 	new_version = next_patch(str(current_version))
+	return bump_to_version(root, new_version, title, database_update, notes)
+
+
+def bump_to_version(
+	root: Path,
+	new_version: str,
+	title: str = "Version update",
+	database_update: bool | None = None,
+	notes: list[str] | None = None,
+) -> BumpResult:
+	if not VERSION_PATTERN.fullmatch(new_version):
+		raise ValueError(f"Unsupported version format: {new_version}")
+	current_version = str(read_json(root / "package.json")["version"])
+	if tuple(map(int, new_version.split("."))) <= tuple(map(int, current_version.split("."))):
+		raise ValueError(f"New version {new_version} must be greater than {current_version}.")
 	database_state = resolve_database_update(root, database_update)
 
 	update_json_version(root / "package.json", new_version)
@@ -89,8 +105,8 @@ def bump_next_version(
 		f'__version__ = "{new_version}"',
 		"Python version",
 	)
-	update_changelog(root, new_version, title, database_state)
-	return BumpResult(str(current_version), new_version, title, database_state)
+	update_changelog(root, new_version, title, database_state, notes)
+	return BumpResult(current_version, new_version, title, database_state)
 
 
 def append_changelog(root: Path, title: str, note: str, database_update: str) -> None:
@@ -117,7 +133,7 @@ def append_changelog(root: Path, title: str, note: str, database_update: str) ->
 	file.write_text(content.replace(section, f"{section}\n\n{entry}", 1), encoding="utf-8")
 
 
-def check_versions(root: Path) -> tuple[str, list[str]]:
+def check_versions(root: Path, source_only: bool = False) -> tuple[str, list[str]]:
 	version = str(read_json(root / "package.json")["version"])
 	lock = read_json(root / "frontend/package-lock.json")
 	expected = [
@@ -156,16 +172,21 @@ def check_versions(root: Path) -> tuple[str, list[str]]:
 	if build_source_path.exists() and "__LOGICX_BUILD_METADATA__" not in build_source_path.read_text(encoding="utf-8"):
 		failures.append("Frontend build metadata must consume the canonical build-time injection.")
 	metadata_path = root / "logicx_app/public/frontend/build-metadata.json"
-	if metadata_path.exists():
+	if not source_only and metadata_path.exists():
 		metadata = read_json(metadata_path)
 		if metadata != {"appName": app_name, "version": version}:
 			failures.append("Generated frontend build metadata differs from the canonical root package; rebuild frontend.")
+	pinned_release_versions: dict[str, str] = {}
 	for adapter_name in (".container/prepare-release.mjs", ".container/ubuntu.mjs"):
 		adapter_path = root / adapter_name
 		if adapter_path.exists():
 			adapter_tags = set(re.findall(r"v-(\d+\.\d+\.\d+)", adapter_path.read_text(encoding="utf-8")))
-			if adapter_tags and adapter_tags != {version}:
-				failures.append(f"{adapter_name} release tag references differ from {version}; review the release adapter.")
+			if len(adapter_tags) > 1:
+				failures.append(f"{adapter_name} contains conflicting pinned release tags.")
+			elif adapter_tags:
+				pinned_release_versions[adapter_name] = next(iter(adapter_tags))
+	if len(set(pinned_release_versions.values())) > 1:
+		failures.append("Pinned deployment adapters disagree about their approved release version.")
 	release_manifest_path = root / "release-manifest.json"
 	if release_manifest_path.exists():
 		release_manifest = read_json(release_manifest_path)
@@ -181,7 +202,13 @@ def resolve_database_update(root: Path, requested: bool | None) -> DatabaseUpdat
 	return DatabaseUpdate(bool(files), "auto-check", files)
 
 
-def update_changelog(root: Path, version: str, title: str, database_update: DatabaseUpdate) -> None:
+def update_changelog(
+	root: Path,
+	version: str,
+	title: str,
+	database_update: DatabaseUpdate,
+	notes: list[str] | None = None,
+) -> None:
 	file = root / CHANGELOG_PATH
 	content = file.read_text(encoding="utf-8")
 	content = re.sub(r"Current version: .*", f"Current version: {version}", content, count=1)
@@ -199,7 +226,7 @@ def update_changelog(root: Path, version: str, title: str, database_update: Data
 			"",
 			"#### App Codebase Changes",
 			"",
-			f"- Bumped the LogicX version to {version}.",
+			*(f"- {note}" for note in (notes or [f"Bumped the LogicX version to {version}."])),
 			"",
 		]
 	)

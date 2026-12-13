@@ -2,11 +2,25 @@
 
 ## Version State
 
-Current version: 0.1.7
+Current version: 1.0.1
 
-Release tag: v-0.1.7
+Release tag: v-1.0.1
 
-Changelog label: v 0.1.7
+Changelog label: v 1.0.1
+
+## v-1.0.1
+
+### [v 1.0.1] 2026-12-13 7:53 pm - WSL deployment and release tooling
+
+#### Database Changes
+
+- Database update: No (manual).
+
+#### App Codebase Changes
+
+- Added a WSL Frappe deployment kit wired to shared cx-infra PostgreSQL and Redis.
+- Added a reviewed GitHub version and path-scoped commit helper.
+- Configured the initial Frappe administrator and logicx_app_db from private deployment settings.
 
 ## v-0.1.7
 

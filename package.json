@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "name": "logicx-app",
-  "version": "0.1.7",
+  "version": "1.0.1",
   "description": "LogicX application for Frappe and ERPNext",
   "scripts": {
     "postinstall": "npm --prefix frontend install",
@@ -11,10 +11,10 @@
     "mcp:check": "npm --prefix remote-ops-mcp run check",
     "mcp:test": "npm --prefix remote-ops-mcp test",
     "version:show": "python tools/version.py show",
-    "version:bump": "python tools/version.py bump",
+    "version:bump": "node tooling/release/version-bump.mjs",
     "changelog:append": "python tools/version.py append",
     "check:versions": "python tools/version.py check",
-    "github:now": "python tools/github_now.py"
+    "github:now": "node tooling/release/github-now.mjs"
   },
   "displayName": "LogicX"
 }

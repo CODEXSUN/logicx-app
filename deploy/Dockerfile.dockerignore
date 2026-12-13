@@ -1,0 +1,15 @@
+**
+!.container/
+!.container/dev-versions.json
+!.container/build_dev_bench.py
+!.container/lan_init.py
+!frontend/
+!frontend/**
+!logicx_app/
+!logicx_app/**
+!package.json
+!pyproject.toml
+!README.md
+!license.txt
+!deploy/
+!deploy/Dockerfile

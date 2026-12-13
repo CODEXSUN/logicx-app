@@ -21,6 +21,9 @@ site using CodeShip's existing `cx-postgres` and `cx-redis` services. The guide
 also covers the MariaDB and standalone PostgreSQL profiles. All profiles use the revisions
 pinned in `.container/dev-versions.json`.
 
+For the separate WSL Frappe/ERPNext stack backed by the shared `cx-infra`
+services, use the [WSL deploy kit](deploy/README.md).
+
 From a Frappe Bench directory:
 
 ```bash
@@ -51,7 +54,8 @@ npm run version:show
 npm run check:versions
 ```
 
-Create the next patch version and changelog section:
+Choose the next version from GitHub tags and add a changelog section. When no
+version tags exist on `origin`, the helper uses `1.0.1`:
 
 ```bash
 npm run version:bump -- --title "Version title" --no-database-update
@@ -59,10 +63,18 @@ npm run version:bump -- --title "Version title" --no-database-update
 
 Use `--database-update` when the release changes a DocType, patch, or database contract.
 
-Preview the GitHub release workflow without changing files or Git history:
+Review the GitHub publish plan without changing files or Git history:
 
 ```bash
 npm run github:now -- --dry-run
+```
+
+After reviewing the paths, publish a versioned commit from the current branch
+with explicit paths. This helper never stages private `.env` files and does
+not create a release tag; tags trigger the separate image publication flow.
+
+```bash
+npm run github:now -- --title "Release title" --path deploy --path .container --yes
 ```
 
 The same Python release tools are available as native Bench commands:

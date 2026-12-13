@@ -1,5 +1,14 @@
 # Manual local Frappe development installation
 
+## Repository `.env` keys
+
+Copy `.env.example` to `.env` in the repository root and fill only the values needed by
+your local profile. `DB_PASSWORD` is the standalone PostgreSQL administrator password;
+`LOGICX_ADMIN_PASSWORD` sets the initial Frappe administrator password on first setup.
+For `dev-standalone.mjs verify`, `LOGICX_VERIFY_USER` and `LOGICX_VERIFY_PASSWORD`
+select the login. Process environment values take precedence over `.env`, which takes
+precedence over the credentials recorded during setup. Keep `.env` private and untracked.
+
 ## Local cx-frappe with CodeShip PostgreSQL
 
 Use the `--cx-frappe-pg` profile with `cx-postgres` and `cx-redis` running
@@ -24,11 +33,11 @@ Both cx-frappe profiles publish a single loopback port. Nginx serves Desk, Logic
 Desk's development boot port is also 7450. Port 7455 has no host mapping.
 The profile's `verify` command checks the Docker bindings, logs in, fetches the app and its assets,
 then upgrades a polling session to WebSocket and connects to the authenticated Frappe namespace.
-If the configured development login has changed, supply its current credentials through the process
-environment variables `LOGICX_VERIFY_USER` and `LOGICX_VERIFY_PASSWORD` for verification.
+If the configured development login has changed, set `LOGICX_VERIFY_USER` and
+`LOGICX_VERIFY_PASSWORD` in the repository `.env` or process environment for verification.
 The site uses `LOGICX_ADMIN_PASSWORD` from the repository `.env` when set.
 Otherwise read the generated `admin_password` from the ignored
-`.codeship/cx-frappe-pg-development/config.json`.
+`.cxship/cx-frappe-pg-development/config.json`.
 
 ## Local cx-frappe installation
 
@@ -52,7 +61,7 @@ Open `http://127.0.0.1:7450/logicx-app` and sign in as `admin@tenant.com`.
 Realtime shares the app's loopback port 7450. Set `LOGICX_ADMIN_PASSWORD` in the
 repository `.env` before first setup to choose the site password, or read
 the generated `admin_password` from the ignored
-`.codeship/cx-frappe-development/config.json`. This fresh site has its own
+`.cxship/cx-frappe-development/config.json`. This fresh site has its own
 credentials and data. Complete ERPNext company setup before entering business data.
 
 ## Standalone Docker Desktop installation
@@ -82,7 +91,7 @@ the Compose network.
 Open `http://127.0.0.1:4445/logicx-app` and sign in as `admin@tenant.com`.
 Set `LOGICX_ADMIN_PASSWORD` in `.env` before the first setup to choose the
 site password. Otherwise, setup generates it and records it as
-`admin_password` in the ignored `.codeship/standalone-development/config.json`.
+`admin_password` in the ignored `.cxship/standalone-development/config.json`.
 Complete the ERPNext company setup in Desk when you are ready to enter
 business data.
 
@@ -133,7 +142,7 @@ node .container/dev.mjs clean --confirm-clean-development
 
 These commands permanently delete this recorded development site's database, queue/cache data and two app volumes. They validate container/volume installation labels, PostgreSQL owner comments and Redis reservation markers first. Unknown or changed ownership stops cleanup. Shared servers, shared volumes, other databases, other Redis DB numbers, source files and unrelated containers are retained. Redis FLUSHALL/FLUSHDB are never used. A clean reinstall is a manual destructive action, never an automatic retry.
 
-Private configuration, state, error output and stage history live under ignored `.codeship/development/`, protected for the current Windows account. Infrastructure passwords are never mounted into the application. All mutating commands take CodeShip's existing exclusive operator lock; another owner's lock is never removed. Read failure logs privately because upstream exceptions may include data.
+Private configuration, state, error output and stage history live under ignored `.cxship/development/`, protected for the current Windows account. Infrastructure passwords are never mounted into the application. All mutating commands take CodeShip's existing exclusive operator lock; another owner's lock is never removed. Read failure logs privately because upstream exceptions may include data.
 
 `node .container/dev.mjs diagnose` checks required Redis permissions and reads access failures for this installation's account only, without changing Redis or printing credentials. The required-command checks also run during setup before site creation. Redis `CLIENT LIST` is allowed because the RQ workers require it; global flush and other administration commands remain denied. Use diagnostics to identify a missing key/channel permission before correcting the maintained installer and running a clean reinstall.
 

@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseEnv } from 'node:util';
+import { resolveVerifyCredentials } from './dev-login.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const [command, profile] = process.argv.slice(2);
@@ -11,7 +12,7 @@ const sharedPostgres = profile === '--cx-frappe-pg';
 const shared = profile === '--cx-frappe' || sharedPostgres;
 const project = shared ? 'cx-frappe' : 'cx-infra';
 const networkName = shared ? 'cx-network' : 'cxapp-network';
-const directory = path.join(root, '.codeship', sharedPostgres ? 'cx-frappe-pg-development' :
+const directory = path.join(root, '.cxship', sharedPostgres ? 'cx-frappe-pg-development' :
     shared ? 'cx-frappe-development' : 'standalone-development');
 const configPath = path.join(directory, 'config.json');
 const versions = JSON.parse(readFileSync(path.join(import.meta.dirname, 'dev-versions.json')));
@@ -223,10 +224,10 @@ async function verify(config) {
     }
     if (sharedPostgres && result.databaseHost !== 'cx-postgres') throw Error('Expected the shared PostgreSQL server');
     if (shared) verifySinglePort();
+    const credentials = resolveVerifyCredentials(process.env, settings, config);
     const login = await fetch(origin + '/api/method/login', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usr: process.env.LOGICX_VERIFY_USER || config.admin_email,
-            pwd: process.env.LOGICX_VERIFY_PASSWORD || config.admin_password }),
+        body: JSON.stringify(credentials),
         signal: AbortSignal.timeout(10000),
     });
     if (!login.ok) throw Error('Development login failed');

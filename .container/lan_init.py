@@ -12,10 +12,10 @@ SITE = 'logicx.localhost'
 
 
 def configuration(values: dict) -> dict:
-    required = ('installation', 'database_password', 'redis_user', 'redis_password', 'admin_password')
+    required = ('installation', 'database_user', 'database_password', 'redis_user', 'redis_password', 'admin_password')
     if any(not isinstance(values.get(key), str) or not values[key] for key in required):
         raise ValueError('Incomplete private site configuration')
-    if values.get('database') != 'logicx_app' or values.get('site') != SITE:
+    if values.get('database') != 'logicx_app_db' or values.get('database_user') != 'cx_app' or values.get('site') != SITE:
         raise ValueError('Unexpected LogicX installation identity')
     if values.get('redis_cache_db') != int(os.environ.get('LOGICX_REDIS_CACHE_DB', '12')):
         raise ValueError('Unexpected LogicX cache database')
@@ -27,8 +27,8 @@ def configuration(values: dict) -> dict:
     bind = os.environ.get('LOGICX_LAN_BIND', '192.168.1.200')
     port = os.environ.get('LOGICX_LAN_PORT', '28400')
     return {
-        'db_type': 'postgres', 'db_host': 'cx-postgres', 'db_port': 5432,
-        'db_name': 'logicx_app', 'db_user': 'logicx_app',
+        'db_type': 'postgres', 'db_host': values['database_host'], 'db_port': values['database_port'],
+        'db_name': values['database'], 'db_user': values['database_user'],
         'db_password': values['database_password'],
         'redis_cache': f'{redis}/{values["redis_cache_db"]}',
         'redis_queue': f'{redis}/{values["redis_queue_db"]}',
@@ -68,8 +68,8 @@ def initialize() -> None:
     from frappe.installer import _new_site
     frappe.init(SITE, new_site=True)
     _new_site(
-        db_name='logicx_app', site=SITE, db_type='postgres', db_user='logicx_app',
-        db_password=values['database_password'], db_host='cx-postgres', db_port=5432,
+        db_name=values['database'], site=SITE, db_type='postgres', db_user=values['database_user'],
+        db_password=values['database_password'], db_host=values['database_host'], db_port=values['database_port'],
         setup_db=False, admin_password=values['admin_password'],
         install_apps=['erpnext', 'logicx_app'],
     )

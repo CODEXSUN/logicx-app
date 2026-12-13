@@ -15,7 +15,7 @@ const asset=release.assets.find(x=>x.name==='release-manifest.json');if(!asset)t
 const manifest=validateManifest(JSON.parse((await githubApi('/repos/'+repository+'/releases/assets/'+asset.id,{raw:true})).toString()),{owner:'apps/logicx-app',repository,tag,commit:commit.sha});
 const contract=JSON.parse(await readFile(new URL('./release.json',import.meta.url)));
 if(manifest.frappeImage!==contract.frappeImage||manifest.redisImage!==contract.redisImage||JSON.stringify(manifest.target)!==JSON.stringify(contract.target)||!Object.keys(manifest.frappeMigrations??{}).length)throw Error('Bench release contract mismatch');
-const directory=path.resolve(import.meta.dirname,'../.codeship/releases');await mkdir(directory,{recursive:true});
+const directory=path.resolve(import.meta.dirname,'../.cxship/releases');await mkdir(directory,{recursive:true});
 const file=path.join(directory,'logicx-v-0.1.6.json');
 await writeFile(file,JSON.stringify({schema:1,source:'github',approvedAt:new Date().toISOString(),services:{'logicx-app':manifest}},null,2),{mode:0o600,flag:'wx'});
 console.log(file);

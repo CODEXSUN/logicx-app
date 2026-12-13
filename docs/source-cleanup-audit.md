@@ -48,6 +48,6 @@ Under the human's disk-cleanup instruction, removed only the following Python by
 - `logicx_app/__pycache__`
 - `tools/__pycache__`
 
-Freed 97,115 bytes across eight reproducible bytecode-cache directories. No tracked source or records were deleted. No dedicated LogicX process was found; `logicx-dev` was stopped, not removed/restarted. Generated frontend/current entry assets were retained for the existing checkout consumer, along with dependency installs, private `.codeship` state, smoke logs/screenshots as verification evidence, and all Docker images/volumes. Shared/global caches, other repositories and Platform resources were not touched.
+Freed 97,115 bytes across eight reproducible bytecode-cache directories. No tracked source or records were deleted. No dedicated LogicX process was found; `logicx-dev` was stopped, not removed/restarted. Generated frontend/current entry assets were retained for the existing checkout consumer, along with dependency installs, private `.cxship` state, smoke logs/screenshots as verification evidence, and all Docker images/volumes. Shared/global caches, other repositories and Platform resources were not touched.
 
 The published deployment sources remain explicitly deferred prototypes until their documented image/integration gate is satisfied. Their reviewed history and release-status documentation are retained; no unsupported runtime was deployed, and no accepted source was rolled back. Version stays 0.1.6 because this is artifact/documentation cleanup only. New jobs remain frozen after the cleanup receipt.
