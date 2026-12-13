@@ -384,6 +384,11 @@ verify() {
   printf 'LogicX WSL deployment verified at http://localhost:%s/logicx-app\n' "$HOST_PORT"
 }
 
+start_services() {
+  compose up -d --no-build --wait backend websocket queue-short queue-long scheduler
+  compose up -d --no-build --wait --force-recreate proxy
+}
+
 setup() {
   local installed install_complete site_marker table_count app
   audit || die 'audit has blockers; no deployment resources were changed'
@@ -415,7 +420,7 @@ setup() {
     [[ "$table_count" == 0 ]] || die 'PostgreSQL database contains tables without a complete site; it was left untouched'
     compose --profile install run --rm --no-deps site-init
   fi
-  compose up -d --no-build --wait
+  start_services
   verify
   printf 'Container names: logicx-app-backend, logicx-app-websocket, logicx-app-queue-short, logicx-app-queue-long, logicx-app-scheduler, logicx-app-proxy\n'
   printf 'Private admin config: %s (password is not printed)\n' "$CONFIG_FILE"
@@ -428,7 +433,7 @@ start() {
   ensure_app_ownership
   prepare_postgres
   prepare_redis
-  compose up -d --no-build --wait
+  start_services
   verify
 }
 
