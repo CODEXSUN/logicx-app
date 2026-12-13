@@ -7,6 +7,8 @@
 !frontend/**
 !logicx_app/
 !logicx_app/**
+!tools/
+!tools/*.py
 !package.json
 !pyproject.toml
 !README.md

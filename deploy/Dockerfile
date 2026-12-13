@@ -27,7 +27,7 @@ COPY --from=builder --chown=root:0 /home/frappe/.nvm/versions/node/v24.22.3/bin/
 COPY --from=builder --chown=frappe:0 /home/frappe/frappe-bench /home/frappe/frappe-bench
 COPY --from=builder --chown=frappe:0 /home/frappe/frappe-bench/sites/assets /opt/logicx/built-assets
 COPY --chown=frappe:0 logicx_app /workspace/logicx-app/logicx_app
-COPY --chown=frappe:0 tools /workspace/logicx-app/tools
+COPY --chown=frappe:0 tools/*.py /workspace/logicx-app/tools/
 COPY --chown=frappe:0 pyproject.toml README.md license.txt /workspace/logicx-app/
 COPY --chown=frappe:0 .container/lan_init.py /opt/logicx/lan_init.py
 RUN ln -s /workspace/logicx-app/logicx_app /home/frappe/frappe-bench/apps/logicx_app \
