@@ -377,7 +377,7 @@ verify() {
   verify_redis
   health_check
   local installed response
-  installed="$(compose exec -T backend bench --site "$SITE" list-apps 2>/dev/null)" || die 'Bench app list verification failed'
+  installed="$(compose exec -T backend bench --site "$SITE" list-apps 2>/dev/null | tr '\n\t' '  ')" || die 'Bench app list verification failed'
   for app in frappe erpnext logicx_app; do [[ " $installed " == *" $app "* ]] || die "Required app is missing: $app"; done
   response="$(curl --silent --show-error --fail --max-time 10 "http://$BIND_ADDR:$HOST_PORT/api/method/ping" 2>/dev/null)" || die 'LogicX proxy health endpoint did not respond'
   [[ -n "$response" ]] || die 'LogicX proxy returned an empty ping response'
@@ -398,7 +398,7 @@ setup() {
   compose build backend
   install_complete=false
   if compose run --rm --no-deps --entrypoint /bin/bash backend -lc "test -d sites/$SITE" >/dev/null 2>&1; then
-    installed="$(compose run --rm --no-deps --entrypoint /bin/bash backend -lc "bench --site '$SITE' list-apps" 2>/dev/null || true)"
+    installed="$(compose run --rm --no-deps --entrypoint /bin/bash backend -lc "bench --site '$SITE' list-apps" 2>/dev/null | tr '\n\t' '  ' || true)"
     install_complete=true
     for app in frappe erpnext logicx_app; do [[ " $installed " == *" $app "* ]] || install_complete=false; done
     if [[ "$install_complete" != true ]]; then
