@@ -98,10 +98,12 @@ def main() -> None:
 	if not set(installed_apps).issubset(apps):
 		raise RuntimeError("Required installed applications are missing")
 	frappe.destroy()
-	assets = BENCH / "sites/assets"
-	if assets.exists() or assets.is_symlink():
-		raise RuntimeError("Unexpected pre-existing sites/assets path")
-	assets.symlink_to(BENCH / "assets", target_is_directory=True)
+	asset_root = BENCH / "assets"
+	for app in installed_apps[1:]:
+		if not (asset_root / app).is_dir():
+			raise RuntimeError(f"Bench asset output is missing for {app}")
+	if not (asset_root / "logicx_app/frontend/index.html").is_file():
+		raise RuntimeError("LogicX frontend build output is missing")
 	print("LogicX fresh site installation verified", flush=True)
 
 

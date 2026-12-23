@@ -80,4 +80,21 @@ else
 fi
 
 cd "$bench_dir"
+assets_dir=$bench_dir/assets
+site_assets=$bench_dir/sites/assets
+if [ ! -d "$assets_dir" ]; then
+  echo 'Bench asset output is missing; refusing to start the site' >&2
+  exit 1
+fi
+if [ -L "$site_assets" ]; then
+  [ "$(readlink -f "$site_assets")" = "$(readlink -f "$assets_dir")" ] || {
+    echo 'Unexpected sites/assets link target; preserve it and inspect manually' >&2
+    exit 1
+  }
+elif [ -e "$site_assets" ]; then
+  echo 'Unexpected sites/assets path; preserve it and inspect manually' >&2
+  exit 1
+else
+  ln -s "$assets_dir" "$site_assets"
+fi
 exec "$@"
