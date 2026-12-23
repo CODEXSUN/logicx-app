@@ -60,8 +60,8 @@ services:
     image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.2}
     container_name: ${FRAPPE_CONTAINER_NAME:-lx-deploy-frappe}
     build:
-      context: ..
-      dockerfile: deploy/Dockerfile
+      context: .
+      dockerfile: Dockerfile
     restart: unless-stopped
     environment:
       FRAPPE_SITE_NAME: ${FRAPPE_SITE_NAME:?set FRAPPE_SITE_NAME in deploy/.env}
@@ -79,6 +79,7 @@ services:
     volumes:
       - "${FRAPPE_SITES_PATH:?set FRAPPE_SITES_PATH in deploy/.env}:/home/frappe/frappe-bench/sites"
       - "${FRAPPE_LOGS_PATH:?set FRAPPE_LOGS_PATH in deploy/.env}:/home/frappe/frappe-bench/logs"
+      - "${LOGICX_APP_PATH:-/home/sundar/logicx/logicx-app}:/home/frappe/frappe-bench/apps/logicx_app"
     networks:
       - lx
     depends_on:
@@ -103,10 +104,11 @@ services:
     profiles: ["install"]
     image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.2}
     build:
-      context: ..
-      dockerfile: deploy/Dockerfile
+      context: .
+      dockerfile: Dockerfile
     restart: "no"
-    entrypoint:
+    entrypoint: ["/bin/sh", "/opt/logicx/entrypoint.sh"]
+    command:
       - /home/frappe/frappe-bench/env/bin/python
       - /opt/logicx/initialize-site.py
     environment:
@@ -122,6 +124,7 @@ services:
     volumes:
       - "${FRAPPE_SITES_PATH:?set FRAPPE_SITES_PATH in deploy/.env}:/home/frappe/frappe-bench/sites"
       - "${FRAPPE_LOGS_PATH:?set FRAPPE_LOGS_PATH in deploy/.env}:/home/frappe/frappe-bench/logs"
+      - "${LOGICX_APP_PATH:-/home/sundar/logicx/logicx-app}:/home/frappe/frappe-bench/apps/logicx_app"
     networks:
       - lx
     depends_on:
