@@ -1,0 +1,20 @@
+.lx-loader {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: clamp(5rem, 18vh, 10rem);
+}
+.lx-loader-workspace { min-height: 100dvh; }
+.lx-loader img {
+  box-sizing: content-box;
+  width: 2rem;
+  height: auto;
+  padding: .375rem;
+  border-radius: .375rem;
+}
+.dark .lx-loader img, [data-color-theme="studio"] .lx-loader img { background: #f5f5f7; }
+@media (prefers-reduced-motion: no-preference) {
+  .lx-loader img { animation: lx-loader-appear .14s ease-out .12s backwards, lx-loader-pulse 1.6s ease-in-out .26s infinite alternate; }
+  @keyframes lx-loader-appear { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes lx-loader-pulse { from { opacity: 1; } to { opacity: .65; } }
+}

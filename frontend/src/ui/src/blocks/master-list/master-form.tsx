@@ -127,6 +127,7 @@ export function MasterForm({
         if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
         if (!target.closest('[data-entry-field]') || target.getAttribute('aria-expanded') === 'true') return;
         const lookup = target.closest('[data-lookup-trigger]');
+        if (!lookup && target.closest('button')) return;
         if (lookup && !lookup.getAttribute('data-lookup-value')) return;
         event.preventDefault();
         event.stopPropagation();

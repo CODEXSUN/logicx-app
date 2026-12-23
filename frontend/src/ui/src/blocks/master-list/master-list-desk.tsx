@@ -1,4 +1,4 @@
-import { useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
 import {
   ArrowDownWideNarrow,
   ChevronDown,
@@ -26,6 +26,7 @@ import {
   AlertDialogTitle,
 } from "@codexsun/ui/components/alert-dialog";
 import { Input } from "@codexsun/ui/components/input";
+import { FixedListPagination, listPageSize, RowActionsHeading } from "../table/fixed-list-pagination";
 import { DataTableRowActions } from "@codexsun/ui/blocks/table";
 import { TopologyRegion, type InterfaceTopologyController } from "@codexsun/ui/features/interface-topology";
 import { cn } from "@codexsun/ui/lib/utils";
@@ -52,6 +53,7 @@ export type MasterListDeskRecord = {
 
 export type MasterListDeskProps<TRecord extends MasterListDeskRecord> = {
   columns: readonly MasterListDeskColumn<TRecord>[];
+  fixedListPages?: boolean;
   filters: readonly MasterListDeskFilter[];
   records: readonly TRecord[];
   title: string;
@@ -120,6 +122,7 @@ export function MasterListDesk<TRecord extends MasterListDeskRecord>({
   filterPlacement = "top",
   onPrimaryAction,
   onEdit,
+  fixedListPages = false,
   onDelete,
   onSuspend,
   onRefresh,
@@ -142,6 +145,12 @@ export function MasterListDesk<TRecord extends MasterListDeskRecord>({
       ),
     [filterValues, filters, getFilterValue, records],
   );
+  const [page, setPage] = useState(0);
+  const last = Math.max(0, Math.ceil(visibleRecords.length / listPageSize) - 1);
+  const currentPage = Math.min(page, last);
+  useEffect(() => { setPage(0); }, [filterValues]);
+  useEffect(() => { setPage(p => Math.min(p, last)); }, [last]);
+  const pageRows = fixedListPages ? visibleRecords.slice(currentPage * listPageSize, (currentPage + 1) * listPageSize) : visibleRecords;
   const gridTemplateColumns = `32px ${columns.map((column) => column.width ?? "minmax(140px, 1fr)").join(" ")} 52px`;
   const allSelected = visibleRecords.length > 0 && visibleRecords.every(({ id }) => selectedIds.has(id));
   const activeFilterCount = Object.values(filterValues).filter((value) => value.trim()).length;
@@ -264,7 +273,7 @@ export function MasterListDesk<TRecord extends MasterListDeskRecord>({
                   {column.label}
                 </span>
               ))}
-              <span aria-label={`${visibleRecords.length} of ${totalLabel ?? records.length}`} />
+              {fixedListPages ? <RowActionsHeading /> : <span aria-label={`${visibleRecords.length} of ${totalLabel ?? records.length}`} />}
             </DeskRegion>
             {filterPlacement === "columns" ? (
               <DeskRegion
@@ -298,7 +307,7 @@ export function MasterListDesk<TRecord extends MasterListDeskRecord>({
               </DeskRegion>
             ) : null}
             <DeskRegion id={topologyIds?.rows} topology={topology}>
-              {visibleRecords.map((record) => (
+              {pageRows.map((record) => (
                 <div
                   className="grid min-h-10 items-center border-t border-border/60 px-2 hover:bg-muted/70"
                   key={record.id}
@@ -350,7 +359,7 @@ export function MasterListDesk<TRecord extends MasterListDeskRecord>({
           </div>
         </DeskRegion>
 
-        <DeskRegion
+        {fixedListPages ? <FixedListPagination total={visibleRecords.length} page={currentPage} onChange={setPage} /> : <DeskRegion
           as="footer"
           className="mt-auto flex items-center justify-between gap-3 border-t pt-3"
           id={topologyIds?.pagination}
@@ -374,7 +383,7 @@ export function MasterListDesk<TRecord extends MasterListDeskRecord>({
               Load More
             </Button>
           </DeskRegion>
-        </DeskRegion>
+        </DeskRegion>}
 
         <AlertDialog
           onOpenChange={(open) => {

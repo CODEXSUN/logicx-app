@@ -1,396 +1,214 @@
+import LoadingIndicator from './loading-indicator'
+import HeaderMenus, { sessionName } from './header-menus'
+import Appearance from './appearance'
+import WorkspaceBreadcrumbs from './workspace-breadcrumbs'
+import { useEntryActions } from './entry-guard'
 import { buildMetadata, buildLabel } from './build-metadata'
-import GeneralMasterWorkspace from './general-master-workspace'
-import { useEffect, useMemo, useState } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { BoxesIcon, Code2Icon, LayoutDashboardIcon, ListChecksIcon, PackageIcon, PlusIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { HouseIcon, SaveIcon, PlusIcon, PencilIcon, BoxesIcon, BookOpenIcon, NetworkIcon, ReceiptTextIcon, CogIcon, HardHatIcon,
+  CalendarRangeIcon, GanttChartSquareIcon, PackageOpenIcon, ListTodoIcon, ShirtIcon, ChartColumnIcon,
+  FactoryIcon, ClipboardListIcon, MonitorIcon, GaugeIcon } from 'lucide-react'
 import { MainWorkspace } from '@codexsun/ui/layouts/main-workspace'
-import { MasterForm, MasterListDesk } from '@codexsun/ui/blocks/master-list'
-import { productApi, sessionApi } from './api'
-import AgentWorkspace from './agent-workspace'
+import { sessionApi } from './api'
+import { legacyMasterTypes, typeQuery } from './typed-masters'
 import GeneralMasterRoutes from './general-master'
 import LineMasterRoutes from './line-master'
+import ProductionMasterRoutes from './production-master-routes'
+import { productionMasters } from './production-masters'
+import { Dashboard, dashboardRoutes } from './production-dashboard'
+import { DashboardReports, ProductionReport, reports, reportsForRole } from './production-reports'
+import { accessUrl, parseAccess } from './dashboard-data'
+import { useLiveResource } from './dashboard-live'
+import { transactions } from './production-workflows'
 import './master-lists.css'
 import { Button } from '@codexsun/ui/components/button'
+import LogicXNavigation, { NavigationBrand } from './logicx-navigation'
+import './logicx-desk.css'
 
-const emptyProduct = {
-  item: '',
-  product_name: '',
-  short_description: '',
-  description: '',
-  enabled: '1',
-  collections: '',
-  ranking: '0',
-  image: '',
-  has_variants: '0',
-  price: '0',
-  compare_at_price: '0',
-  opening_stock: '0',
-  highlights: '',
+const dashboardIcons = { Owner: GaugeIcon, Manager: ChartColumnIcon, Supervisor: ClipboardListIcon, 'Line Monitor': MonitorIcon }
+const recordIcons = {
+  orders: ReceiptTextIcon, machines: CogIcon, labours: HardHatIcon,
+  'production-plans': CalendarRangeIcon, 'line-plannings': GanttChartSquareIcon, 'bundle-inwards': PackageOpenIcon,
+  'production-tasks': ListTodoIcon, productions: ShirtIcon,
+}
+const dashboardLabels = { Owner: 'Dashboard 1', Manager: 'Dashboard 2', Supervisor: 'Dashboard 3', 'Line Monitor': 'Dashboard 4' }
+function LogicXMark({ className }) {
+  return <img alt="" className={className} src="/assets/logicx_app/images/logicx-logo.svg" />
 }
 
-const productListFields = [
-  { id: 'product_name', label: 'Product', required: true },
-  { id: 'item_source', label: 'Source' },
-  {
-    id: 'status',
-    label: 'Status',
-    options: [
-      { label: 'Published', value: 'Published' },
-      { label: 'Draft', value: 'Draft' },
-    ],
-    format: (value) => value || 'Draft',
-  },
-  { id: 'item_group', label: 'Item group' },
-  { id: 'price', label: 'Price', format: (value) => Number(value || 0).toFixed(2) },
-  { id: 'modified', label: 'Modified' },
-]
-
-const productFields = [
-  { id: 'product_name', label: 'Product name', required: true, placeholder: 'Enter the product name' },
-  { id: 'short_description', label: 'Short description' },
-  { id: 'description', label: 'Description', type: 'textarea' },
-  {
-    id: 'enabled',
-    label: 'Status',
-    type: 'select',
-    options: [
-      { label: 'Published', value: '1' },
-      { label: 'Draft', value: '0' },
-    ],
-  },
-  { id: 'collections', label: 'Collections', placeholder: 'Summer, Featured' },
-  { id: 'ranking', label: 'Ranking', type: 'number' },
-  { id: 'price', label: 'Price', type: 'number' },
-  { id: 'compare_at_price', label: 'Compare-at price', type: 'number' },
-  { id: 'opening_stock', label: 'Opening stock', type: 'number' },
-  { id: 'highlights', label: 'Highlights', type: 'textarea' },
-  { id: 'image', label: 'Image URL', showInList: false },
-]
-
-function toFormValues(product = {}) {
-  return Object.fromEntries(
-    Object.keys(emptyProduct).map((field) => [field, String(product[field] ?? emptyProduct[field])]),
-  )
-}
-
-function toProductPayload(values) {
-  return {
-    ...values,
-    enabled: Number(values.enabled || 0),
-    has_variants: Number(values.has_variants || 0),
-    ranking: Number(values.ranking || 0),
-    price: Number(values.price || 0),
-    compare_at_price: Number(values.compare_at_price || 0),
-    opening_stock: Number(values.opening_stock || 0),
-    image: values.image || null,
-  }
-}
-
-function ProductsPage() {
-  const navigate = useNavigate()
-  const [products, setProducts] = useState([])
-  const [error, setError] = useState('')
-
-  async function loadProducts() {
-    try {
-      setError('')
-      setProducts(await productApi.list())
-    } catch (exception) {
-      setError(exception.message)
-    }
-  }
-
-  useEffect(() => {
-    loadProducts()
-  }, [])
-
-  const records = useMemo(
-    () =>
-      products.map((product) => ({
-        ...product,
-        id: product.name,
-        status: product.enabled ? 'Published' : 'Draft',
-      })),
-    [products],
-  )
-
-  async function removeProduct(product) {
-    try {
-      await productApi.remove(product.name)
-      await loadProducts()
-    } catch (exception) {
-      setError(exception.message)
-    }
-  }
-
-  async function suspendProduct(product) {
-    try {
-      await productApi.update(product.name, { enabled: 0 })
-      await loadProducts()
-    } catch (exception) {
-      setError(exception.message)
-    }
-  }
-
-  return (
-    <div className="flex h-full min-h-full w-full flex-col">
-      {error ? <p className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
-      <MasterListDesk
-        columns={productListFields.map((field) => ({
-          id: field.id,
-          label: field.label,
-          render: (record) => field.format ? field.format(record[field.id], record) : record[field.id] || '—',
-        }))}
-        filters={productListFields.slice(0, 4).map((field) => ({ id: field.id, label: field.label }))}
-        filterPlacement="columns"
-        getFilterValue={(record, filterId) => String(record[filterId] ?? '')}
-        onDelete={removeProduct}
-        onEdit={(product) => navigate(`/products/${encodeURIComponent(product.name)}/edit`)}
-        onPrimaryAction={() => navigate('/products/new')}
-        onSuspend={suspendProduct}
-        primaryActionLabel="Add product"
-        records={records}
-        title="Products"
-        totalLabel={`${records.length} products`}
-      />
-    </div>
-  )
-}
-
-function ProductEditor({ mode }) {
-  const navigate = useNavigate()
-  const { name } = useParams()
-  const isEdit = mode === 'edit'
-  const isLink = mode === 'link'
-  const [values, setValues] = useState(emptyProduct)
-  const [items, setItems] = useState([])
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(isEdit || isLink)
-
-  useEffect(() => {
-    async function load() {
-      try {
-        if (isEdit) setValues(toFormValues(await productApi.get(name)))
-        if (isLink) {
-          const [availableItems, products] = await Promise.all([productApi.items(), productApi.list()])
-          const linkedItems = new Set(products.map((product) => product.item))
-          setItems(availableItems.filter((item) => !linkedItems.has(item.name)))
-        }
-      } catch (exception) {
-        setError(exception.message)
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
-  }, [isEdit, isLink, name])
-
-  const fields = useMemo(() => {
-    if (!isLink) return productFields
-    return [
-      {
-        id: 'item',
-        label: 'ERPNext item',
-        required: true,
-        type: 'select',
-        options: items.map((item) => ({ label: item.item_name || item.name, value: item.name })),
-      },
-      ...productFields,
-    ]
-  }, [isLink, items])
-
-  function updateItem(itemName) {
-    const item = items.find((entry) => entry.name === itemName)
-    if (!item) return
-    setValues((current) => ({
-      ...current,
-      item: item.name,
-      product_name: item.item_name || item.name,
-      description: item.description || '',
-      image: item.image || '',
-      price: String(item.standard_rate || 0),
-      has_variants: item.has_variants ? '1' : '0',
-    }))
-  }
-
-  async function save(nextValues) {
-    try {
-      setError('')
-      const payload = toProductPayload(nextValues)
-      if (isEdit) await productApi.update(name, payload)
-      else if (isLink) await productApi.linkExisting(nextValues.item, payload)
-      else await productApi.createNew(payload)
-      navigate('/products')
-    } catch (exception) {
-      setError(exception.message)
-    }
-  }
-
-  if (loading) return <div className="p-6 text-sm text-muted-foreground">Loading product…</div>
-
-  return (
-    <div className="mx-auto w-full max-w-[1100px] p-6">
-      {error ? <p className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
-      <MasterForm
-        description={isEdit ? 'Update the LogicX product and its ERPNext fields.' : 'Create a LogicX product backed by an ERPNext Item.'}
-        fields={fields}
-        onCancel={() => navigate('/products')}
-        onSubmit={save}
-        onValueChange={(field, value) => {
-          if (field === 'item') updateItem(value)
-          else setValues((current) => ({ ...current, [field]: value }))
-        }}
-        formId="logicx-product-form"
-        submitLabel={isEdit ? 'Update product' : 'Create product'}
-        title={isEdit ? 'Edit product' : isLink ? 'Link existing item' : 'New product'}
-        values={values}
-      />
-    </div>
-  )
-}
-
-export default function LogicXProductWorkspace() {
+export default function LogicXWorkspace() {
+  const entryActions = useEntryActions()
   const location = useLocation()
   const navigate = useNavigate()
-  const [user, setUser] = useState({ email: '', name: 'Administrator', initials: 'A' })
+  const [user, setUser] = useState({ email: '', name: '', initials: '' })
   const [masterAction, setMasterAction] = useState(null)
+  const grants = useLiveResource(accessUrl)
+  const permission = useLiveResource('/api/method/frappe.client.has_permission?doctype=LogicX%20Order&docname=&perm_type=read')
+  const access = grants.data && Array.isArray(grants.data.views) ? parseAccess(grants.data) : null
+  if (access) access.workspace = Boolean(permission.data?.has_permission)
+  const dashboardRole = Object.keys(dashboardRoutes).find(key => location.pathname === '/dashboards/' + dashboardRoutes[key])
+  const dashboardHome = location.pathname === '/dashboards'
+  const appearance = location.pathname === '/settings/appearance'
+  const overview = location.pathname === '/'
+  const report = reports.find(item => location.pathname === '/reports/' + item.path)
 
   function goTo(path) {
-    if (masterAction?.confirmLeave && !masterAction.confirmLeave()) return
     navigate(path)
-  }
-
-  function openDocTypeList(doctype) {
-    const slug = doctype.toLowerCase().replaceAll(' ', '-')
-    window.location.assign(`/desk/${slug}`)
+    return true
   }
 
   useEffect(() => {
-    sessionApi.currentUser().then((currentUser) => setUser({ ...currentUser, initials: currentUser.fallback })).catch(() => {})
-  }, [])
+    if (!permission.data?.has_permission) return
+    let current = true
+    sessionApi.currentUser().then(currentUser => {
+      if (current) setUser({ ...currentUser, initials: currentUser.fallback })
+    }).catch(() => {})
+    return () => { current = false }
+  }, [permission.data?.has_permission, access?.user])
 
+  async function signOut() {
+    await sessionApi.logout()
+    window.location.assign('/login?redirect-to=/logicx-app')
+  }
+  // A dashboard-only session never mounts management forms or calls their resource APIs.
+  // Keep an existing editor mounted during a background refresh to preserve unsaved input.
+  const [workspaceAllowed, setWorkspaceAllowed] = useState(null)
+  useEffect(() => {
+    if (permission.data) setWorkspaceAllowed(Boolean(permission.data.has_permission))
+    if (permission.error) setWorkspaceAllowed(false)
+  }, [permission.data, permission.error])
+  if (!workspaceAllowed || overview || dashboardRole || dashboardHome || report) {
+    if (permission.error || grants.error) return <div className="p-6" role="alert">Access check failed. {permission.error || grants.error}
+      <Button onClick={() => { permission.refresh(); grants.refresh() }}>Retry</Button></div>
+    if (workspaceAllowed == null || !access) return <LoadingIndicator workspace label="Loading workspace access…" />
+    if (dashboardRole && !access.roles.includes(dashboardRole)) {
+      return <div className="p-6" role="alert">Dashboard access denied. <Button onClick={() => navigate('/')}>Back to workspace</Button></div>
+    }
+    if (report && !access.reports.includes(report.id)) {
+      return <div className="p-6" role="alert">Report access denied. <Button onClick={() => navigate('/')}>Back to Overview</Button></div>
+    }
+    if (report) {
+      const role = access.roles.find(item => reportsForRole(item).includes(report.id))
+      if (role) {
+        const params = new URLSearchParams(location.search)
+        params.set('report', report.path)
+        return <Navigate replace to={'/dashboards/' + dashboardRoutes[role] + '?' + params + '#reports'} />
+      }
+    }
+    if (dashboardHome && access.roles.length === 1) return <Navigate replace to={'/dashboards/' + dashboardRoutes[access.roles[0]]} />
+    if (dashboardRole === 'Line Monitor') {
+      return <Dashboard key={dashboardRole} role={dashboardRole} access={access} standalone signOut={signOut} />
+    }
+    if (overview && access.roles.length === 1 && access.roles[0] === 'Line Monitor') {
+      return <Navigate replace to="/dashboards/line-monitor" />
+    }
+    if (!workspaceAllowed && !appearance && !overview && !dashboardRole && !dashboardHome && !report) return <Navigate replace to="/" />
+  }
+
+  const productionPages = [...productionMasters, ...transactions]
+  const activeProductionMaster = productionPages.find(master => location.pathname.split('/')[1] === master.path)
+  const [section, record, operation] = location.pathname.split('/').filter(Boolean)
+  const docLabel = activeProductionMaster?.label || {
+    'general-masters': 'General Master', 'line-masters': 'Line Master',
+  }[section]
+  const action = operation === 'edit' ? 'Edit' : record === 'new' ? 'New' : record ? 'View' : null
+  const showMasterHeader = Boolean(docLabel)
+  const crumbs = docLabel ? { label: docLabel, listPath: '/' + section + (section === 'general-masters' ? typeQuery(new URLSearchParams(location.search).get('type')) : ''), action } :
+    dashboardRole || dashboardHome ? { label: 'Dashboard', listPath: '/dashboards', action: dashboardRole } :
+    appearance ? { label: 'Appearance' } : report ? { label: report.label } : null
   const navigation = [
-    {
-      label: 'Master',
-      items: [{ label: 'General Master', icon: ListChecksIcon,
-        active: location.pathname.startsWith('/general-masters') && location.pathname !== '/general-masters/workspace',
+    { label: 'Overview', icon: HouseIcon, items: [
+      { label: 'Overview', icon: HouseIcon, active: overview, onSelect: () => goTo('/') },
+      ...(access?.roles || []).map(role => ({
+      label: dashboardLabels[role], icon: dashboardIcons[role], active: dashboardRole === role,
+      onSelect: () => goTo('/dashboards/' + dashboardRoutes[role]),
+    }))] },
+    ...(workspaceAllowed ? [{
+      label: 'Master', icon: BoxesIcon,
+      items: [{ label: 'General Master', icon: BookOpenIcon,
+        active: location.pathname.startsWith('/general-masters'),
         onSelect: () => goTo('/general-masters') },
-        { label: 'General Master Workspace', icon: ListChecksIcon,
-          active: location.pathname === '/general-masters/workspace',
-          onSelect: () => goTo('/general-masters/workspace') },
-        { label: 'Line Master', icon: ListChecksIcon,
+        { label: 'Line Master', icon: NetworkIcon,
           active: location.pathname.startsWith('/line-masters'),
           onSelect: () => goTo('/line-masters') },
-        ...[
-          'LogicX Buyer',
-          'LogicX Colour',
-          'LogicX Size',
-          'LogicX Machine Type',
-          'LogicX Production Process',
-          'LogicX Machine',
-          'LogicX Machine Service',
-          'LogicX Labour',
-          'LogicX Dashboard Access',
-          'LogicX Demo Fixture',
-        ].map((doctype) => ({
-          label: doctype.replace(/^LogicX /, ''),
-          icon: ListChecksIcon,
-          onSelect: () => openDocTypeList(doctype),
+        ...productionMasters.map(master => ({
+          label: master.label, icon: recordIcons[master.path], active: activeProductionMaster === master,
+          onSelect: () => goTo('/' + master.path),
         }))],
     },
     {
-      label: 'Operations',
-      items: [
-        'LogicX Bundle Inward',
-        'LogicX Order',
-        'LogicX Order Detail',
-        'LogicX Line Planning',
-        'LogicX Line Planning Assignment',
-        'LogicX Production',
-        'LogicX Production Plan',
-        'LogicX Production Plan Step',
-        'LogicX Production Task',
-        'LogicX Production Task Detail',
-        'LogicX Production Machine Log',
-        'LogicX Product',
-      ].map((doctype) => ({
-        label: doctype.replace(/^LogicX /, ''),
-        icon: ListChecksIcon,
-        onSelect: () => openDocTypeList(doctype),
+      label: 'Production', icon: FactoryIcon,
+      items: transactions.map(page => ({
+        label: page.label, icon: recordIcons[page.path], active: activeProductionMaster === page,
+        onSelect: () => goTo('/' + page.path),
       })),
     },
-    {
-      label: 'Workspace',
-      items: [
-        {
-          label: 'Products',
-          icon: PackageIcon,
-          active: location.pathname.startsWith('/products'),
-          onSelect: () => goTo('/products'),
-        },
-        {
-          label: 'Planning',
-          icon: ListChecksIcon,
-          active: location.pathname === '/planning',
-          onSelect: () => goTo('/planning'),
-        },
-        {
-          label: 'Agentic Coding',
-          icon: Code2Icon,
-          active: location.pathname === '/coding',
-          onSelect: () => goTo('/coding'),
-        },
-      ],
-    },
+  ] : []),
   ]
 
   return (
-    <MainWorkspace
-      applicationIcon={BoxesIcon}
+    <MainWorkspace inheritTheme
+      applicationIcon={LogicXMark}
       applicationId="logicx"
       applicationLogoUrl="/assets/logicx_app/images/logicx-logo.svg?v=3"
       applicationName={buildMetadata.appName}
       defaultFeatures={{ primaryActivityRail: false, secondaryUtilityRail: false }}
-      apps={[{ active: true, href: '/logicx-app', icon: BoxesIcon, label: 'LogicX' }]}
-      contentClassName="min-h-0 min-w-0"
+      apps={[{ active: true, onSelect: () => goTo('/'), icon: LogicXMark, label: 'LogicX' }]}
+      contentClassName="min-h-0 min-w-0 overflow-y-auto"
       navigation={navigation}
+      renderHeaderMenus={features => <HeaderMenus key={access?.user || user.email} features={features} session={access?.user || user.email}
+        goHome={() => goTo('/')} openAppearance={() => goTo('/settings/appearance')} leave={entryActions.leave} signOut={signOut} />}
       notificationCount={0}
       onSearchChange={() => {}}
-      primaryAction={{ icon: LayoutDashboardIcon, label: 'Overview', onSelect: () => goTo('/') }}
+      primaryAction={null}
+      sidebarContentClassName="lx-nav-host"
+      sidebarContent={<LogicXNavigation navigation={navigation} />}
       showTopologyTools={false}
       statusLabel="Connected"
       statusEnd={buildLabel}
       user={{
-        email: user.email,
-        initials: user.initials,
-        name: user.name,
-        onSignOut: async () => {
-          await sessionApi.logout()
-          window.location.assign('/login?redirect-to=/logicx-app')
-        },
+        email: user.email || access?.user || '',
+        initials: user.initials || access?.user?.slice(0, 1).toUpperCase() || '',
+        name: user.name || access?.user || '',
+        onSignOut: () => entryActions.leave(signOut),
       }}
       workspaceTitle="LogicX workspace"
       showWorkspaceTitleInHeader={false}
       showApplicationIdentity={false}
-      showApplicationHeader={/^\/(general|line)-masters/.test(location.pathname)}
-      applicationHeaderTitle={masterAction?.title || (location.pathname.startsWith('/line-masters') ? 'Master / Line Master' : 'Master / General Master')}
-      applicationHeaderEnd={/^\/(general|line)-masters/.test(location.pathname) && masterAction ? <div className="flex gap-2">
-        {masterAction.cancel && <Button variant="outline" disabled={masterAction.disabled} onClick={masterAction.cancel}>Cancel</Button>}
-        <Button data-entry-save={masterAction.cancel || location.pathname === '/general-masters/workspace' ? 'true' : undefined} disabled={masterAction.disabled} onClick={masterAction.onSelect}>{masterAction.label}</Button>
+      showApplicationHeader={Boolean(crumbs)}
+      applicationHeaderStart={crumbs && <WorkspaceBreadcrumbs {...crumbs} />}
+      applicationHeaderEnd={showMasterHeader && masterAction ? <div className="flex gap-2">
+        <Button size="sm" data-entry-save={masterAction.entry || undefined}
+          disabled={masterAction.disabled} onClick={masterAction.onSelect}>
+          {masterAction.entry ? <SaveIcon aria-hidden="true" /> : action === 'View' ? <PencilIcon aria-hidden="true" /> : <PlusIcon aria-hidden="true" />}
+          {masterAction.entry ? <span className="lx-save-label">{masterAction.label}</span> : masterAction.label}</Button>
       </div> : undefined}
     >
+      <NavigationBrand goHome={() => goTo('/')} />
       <Routes>
+        <Route path="/settings/appearance" element={<Appearance />} />
+        {access && <Route path="/dashboards" element={<main className="lx-board"><header><h1>Dashboards</h1><div className="board-tools">
+        <Button variant="outline" onClick={() => navigate('/')}>Overview</Button>
+        <Button variant="ghost" onClick={signOut}>Sign out</Button></div></header>
+        {access.roles.length ? <div className="board-metrics">{access.roles.map(role =>
+          <Button variant="outline" key={role} title={role} onClick={() => goTo('/dashboards/' + dashboardRoutes[role])}>{dashboardLabels[role]}</Button>)}</div> :
+          <p className="board-note">No dashboard assigned to this account.</p>}</main>} />}
+        {access?.roles.map(role => <Route key={role} path={'/dashboards/' + dashboardRoutes[role]}
+          element={<Dashboard Reports={DashboardReports} key={role} role={role} access={access} signOut={signOut} />} />)}
+        {access && reports.filter(item => access.reports.includes(item.id)).map(item =>
+          <Route key={item.id} path={'/reports/' + item.path} element={<ProductionReport key={access.user + item.id} report={item} access={access} />} />)}
+        {Object.entries(legacyMasterTypes).map(([path, type]) => <Route key={path} path={'/' + path + '/*'}
+          element={<Navigate replace to={'/general-masters' + (record ? record === 'new' ? '/new' : '/' + record + '/edit' : '') + typeQuery(type)} />} />)}
+        {productionPages.map(master => <Route key={master.path} path={'/' + master.path + '/*'}
+          element={<ProductionMasterRoutes key={master.path} master={master} setHeaderAction={setMasterAction} />} />)}
         <Route path="/line-masters/*" element={<LineMasterRoutes setHeaderAction={setMasterAction} />} />
-        <Route path="/general-masters/workspace" element={<GeneralMasterWorkspace setHeaderAction={setMasterAction} />} />
+        <Route path="/general-masters/workspace" element={<Navigate replace to="/general-masters" />} />
         <Route path="/general-masters/*" element={<GeneralMasterRoutes setHeaderAction={setMasterAction} />} />
-        <Route path="/" element={<Navigate replace to="/products" />} />
-        <Route path="/products" element={<ProductsPage />} />
-        <Route path="/products/new" element={<ProductEditor mode="new" />} />
-        <Route path="/products/link" element={<ProductEditor mode="link" />} />
-        <Route path="/products/:name/edit" element={<ProductEditor mode="edit" />} />
-        <Route path="/planning" element={<AgentWorkspace key="planning" mode="planning" />} />
-        <Route path="/coding" element={<AgentWorkspace key="coding" mode="coding" isAdministrator={user.email === 'Administrator'} />} />
-        <Route path="*" element={<Navigate replace to="/products" />} />
+        <Route path="/" element={access?.roles.length ? <Dashboard key={access.user + access.roles[0]} overview welcomeName={sessionName(access.user)} role={access.roles[0]} access={access} /> :
+          <main className="lx-board"><header><h1>Welcome, {sessionName(access?.user)}</h1></header><p className="board-note">No live dashboard assigned to this account.</p></main>} />
+        <Route path="/products/*" element={<Navigate replace to="/" />} />
+        <Route path="*" element={<Navigate replace to="/" />} />
       </Routes>
     </MainWorkspace>
   )

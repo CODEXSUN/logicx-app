@@ -1,10 +1,10 @@
 import { Funnel } from 'lucide-react'
-import { DropdownMenu, DropdownMenuCheckboxItem } from '@codexsun/ui/components/dropdown-menu'
-import { DataTableIconMenuTrigger } from './data-table-icon-menu-trigger'
-import { DataTableMenuContent, dataTableMenuOptionClass } from './data-table-menu-content'
+import { DataTablePopupMenu } from './data-table-popup-menu'
 
 export type DataTableFilterOption<TValue extends string> = {
   checked: boolean
+  count?: number
+  dividerBefore?: boolean
   label: string
   value: TValue
 }
@@ -27,22 +27,14 @@ export function DataTableFilterMenu<TValue extends string>({
   title?: string
 }) {
   return (
-    <DropdownMenu>
-      <DataTableIconMenuTrigger active={activeCount > 0} label={label}>
-        <Funnel />
-      </DataTableIconMenuTrigger>
-      <DataTableMenuContent actionLabel={clearLabel} onAction={onClear} title={title}>
-        {options.map((option) => (
-          <DropdownMenuCheckboxItem
-            checked={option.checked}
-            className={dataTableMenuOptionClass}
-            key={option.value}
-            onCheckedChange={() => onSelect(option.value)}
-          >
-            {option.label}
-          </DropdownMenuCheckboxItem>
-        ))}
-      </DataTableMenuContent>
-    </DropdownMenu>
+    <DataTablePopupMenu
+      active={activeCount > 0}
+      actionLabel={clearLabel}
+      icon={<Funnel />}
+      label={label}
+      onAction={onClear}
+      options={options.map(option => ({ ...option, onSelect: () => onSelect(option.value) }))}
+      title={title}
+    />
   )
 }

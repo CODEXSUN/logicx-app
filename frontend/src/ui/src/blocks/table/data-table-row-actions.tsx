@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Ellipsis } from 'lucide-react'
-import { Button } from '@codexsun/ui/components/button'
+import { buttonVariants } from '@codexsun/ui/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,7 +30,7 @@ export function DataTableRowActions({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button aria-label={label} size="icon-sm" variant="outline" />}>
+      <DropdownMenuTrigger render={<button type="button" aria-label={label} className={buttonVariants({ size: "icon-sm", variant: "outline" })} />}>
         <Ellipsis />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">

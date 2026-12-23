@@ -1,8 +1,10 @@
+import { legacyMasterTypes } from './typed-masters.js'
+
 function getCsrfToken() {
   return window.csrf_token || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
 }
 
-async function request(url, options = {}) {
+export async function request(url, options = {}) {
   const response = await fetch(url, {
     credentials: 'same-origin',
     headers: {
@@ -48,17 +50,21 @@ const generalMasterResource = '/api/resource/LX%20General%20Master'
 
 export const generalMasterApi = {
   async heads() {
-    const records = await generalMasterApi.list()
-    return [...new Set(records
+    const records = await generalMasterApi.list('', ['type', 'master_name'])
+    const saved = records
       .filter(record => String(record.type ?? '').trim().toLowerCase() === 'type')
       .map(record => String(record.master_name ?? '').trim())
-      .filter(Boolean))]
+      .filter(Boolean)
+    return [...new Set([...Object.values(legacyMasterTypes), ...saved])]
   },
-  async list() {
+  async list(type = '', columns = generalMasterFields, active) {
     const records = []
-    const fields = encodeURIComponent(JSON.stringify(generalMasterFields))
+    const fields = encodeURIComponent(JSON.stringify(columns))
+    const conditions = type ? [['type', '=', type]] : []
+    if (active !== undefined) conditions.push(['active', '=', active])
+    const filters = conditions.length ? '&filters=' + encodeURIComponent(JSON.stringify(conditions)) : ''
     for (let start = 0; ; start += 500) {
-      const page = await request(`${generalMasterResource}?fields=${fields}&order_by=modified%20desc&limit_start=${start}&limit_page_length=500`)
+      const page = await request(`${generalMasterResource}?fields=${fields}${filters}&order_by=modified%20desc%2Cname%20asc&limit_start=${start}&limit_page_length=500`)
       records.push(...page)
       if (page.length < 500) return records
     }
@@ -69,7 +75,7 @@ export const generalMasterApi = {
   save(name, values) {
     const data = {
       type: values.type.trim(), master_name: values.master_name.trim(),
-      description: values.description.trim(), active: values.active === 'Active' ? 1 : 0, tag: values.tag.trim(),
+      description: values.type.trim() === 'Buyer' ? values.description : values.description.trim(), active: values.active === 'Active' ? 1 : 0, tag: values.tag.trim(),
     }
     return request(name ? `${generalMasterResource}/${encodeURIComponent(name)}` : generalMasterResource, {
       method: name ? 'PUT' : 'POST', body: JSON.stringify(data),
@@ -84,8 +90,13 @@ export const generalMasterApi = {
 const productMethod = '/api/method/logicx_app.logicx.doctype.logicx_product.logicx_product'
 
 export const productApi = {
-  list() {
-    return request(`/api/resource/LogicX%20Product?fields=${productFieldsQuery}&order_by=ranking%20desc%2Cmodified%20desc&limit_page_length=200`)
+  async list() {
+    const records = []
+    for (let start = 0; ; start += 500) {
+      const page = await request(`/api/resource/LogicX%20Product?fields=${productFieldsQuery}&order_by=ranking%20desc%2Cmodified%20desc%2Cname%20asc&limit_start=${start}&limit_page_length=500`)
+      records.push(...page)
+      if (page.length < 500) return records
+    }
   },
   get(name) {
     return request(`/api/resource/LogicX%20Product/${encodeURIComponent(name)}?fields=${productFieldsQuery}`)
@@ -205,12 +216,12 @@ export const agentChatApi = {
 }
 
 const lineMasterResource = '/api/resource/LX%20Line%20Master'
-const lineMasterFields = ['name', 'line_no', 'line_name', 'description', 'factory', 'floor', 'area', 'modified']
+const lineMasterFields = ['line_no', 'line_name', 'description']
 
 export const lineMasterApi = {
-  async list() {
+  async list(columns = ['name', ...lineMasterFields]) {
     const records = []
-    const fields = encodeURIComponent(JSON.stringify(lineMasterFields))
+    const fields = encodeURIComponent(JSON.stringify(columns))
     for (let start = 0; ; start += 500) {
       const page = await request(`${lineMasterResource}?fields=${fields}&order_by=creation%20desc&limit_start=${start}&limit_page_length=500`)
       records.push(...page)
@@ -221,8 +232,7 @@ export const lineMasterApi = {
     return request(`${lineMasterResource}/${encodeURIComponent(name)}`)
   },
   save(name, values) {
-    const data = Object.fromEntries(['line_no', 'line_name', 'description', 'factory', 'floor', 'area']
-      .map(key => [key, String(values[key] ?? '').trim()]))
+    const data = Object.fromEntries(lineMasterFields.map(key => [key, String(values[key] ?? '').trim()]))
     return request(name ? `${lineMasterResource}/${encodeURIComponent(name)}` : lineMasterResource, {
       method: name ? 'PUT' : 'POST', body: JSON.stringify(data),
     })

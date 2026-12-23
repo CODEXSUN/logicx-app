@@ -73,7 +73,9 @@ export type MainWorkspaceProps = {
   applicationIcon?: LucideIcon;
   applicationLogoUrl?: string;
   applicationId?: string;
+  inheritTheme?: boolean;
   applicationName?: string;
+  renderHeaderMenus?: (features: MdiFeatures) => ReactNode;
   applicationHeaderStart?: ReactNode;
   applicationHeaderEnd?: ReactNode;
   applicationHeaderMeta?: ReactNode;
