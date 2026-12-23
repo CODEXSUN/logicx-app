@@ -5,12 +5,14 @@ import { createDataTableColumnHelper, DataTableBlock, DataTableRowActions } from
 import { Button } from '@codexsun/ui/components/button'
 import { lineMasterApi } from './api'
 
-const empty = { factory: '', floor: '', area: '', line_no: '' }
+const empty = { line_no: '', line_name: '', description: '', factory: '', floor: '', area: '' }
 const fields = [
+  { id: 'line_no', label: 'Line No', required: true },
+  { id: 'line_name', label: 'Line Name', required: true },
+  { id: 'description', label: 'Description', type: 'textarea' },
   { id: 'factory', label: 'Factory', required: true },
   { id: 'floor', label: 'Floor', required: true },
   { id: 'area', label: 'Area', required: true },
-  { id: 'line_no', label: 'Line No', required: true },
 ]
 
 function ErrorNotice({ error, retry }) {
@@ -41,7 +43,7 @@ function LineMasterList({ setHeaderAction }) {
 
   const helper = createDataTableColumnHelper()
   const open = record => navigate(`/line-masters/${encodeURIComponent(record.name)}`)
-  const columns = ['name', 'factory', 'floor', 'area', 'line_no'].map(key => helper.accessor(key, {
+  const columns = ['name', ...fields.map(field => field.id)].map(key => helper.accessor(key, {
     header: key === 'name' ? 'Serial No' : fields.find(field => field.id === key).label,
     cell: ({ row }) => <div data-field-label={key === 'name' ? 'Serial No' : fields.find(field => field.id === key).label}>{key === 'name'
       ? <button className="text-left font-medium underline-offset-4 hover:underline" onClick={() => open(row.original)}>{row.original.name}</button>
