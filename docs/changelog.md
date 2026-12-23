@@ -25,7 +25,7 @@ Changelog label: v 0.1.8
 #### Verification and Publication State
 
 - Frappe reported all 24 LogicX DocTypes after migration; the frontend production build and version consistency check passed.
-- Docker image rebuild and live runtime verification are recorded after deployment.
+- Built and deployed `lx-deploy-frappe:1.0.4`. The Frappe container is healthy, HTTP ping returned `pong`, and LogicX reports version 0.1.8 with all 24 DocTypes. MariaDB and Redis remained healthy.
 
 ## v-0.1.6
 
