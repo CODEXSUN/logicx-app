@@ -86,6 +86,18 @@ verify_runtime() {
   fi
   printf '%s' "$ping_response" | grep -qi pong || runtime_failure 'Frappe ping returned no pong'
 
+  if ! page_status=$(curl --max-time 10 -sS -o /dev/null -w '%{http_code}' \
+    -H "Host: $site_name" "http://$bind_address:$http_port/logicx-app"); then
+    runtime_failure 'LogicX page request failed'
+  fi
+  case "$page_status" in 2??|3??) ;; *) runtime_failure "LogicX page returned HTTP $page_status";; esac
+  if ! asset_html=$(curl --max-time 10 -fsS -H "Host: $site_name" \
+    "http://$bind_address:$http_port/assets/logicx_app/frontend/index.html"); then
+    runtime_failure 'LogicX frontend entry asset could not be loaded'
+  fi
+  printf '%s' "$asset_html" | grep -q '/assets/logicx_app/frontend/assets/' ||
+    runtime_failure 'LogicX frontend entry asset has no built app bundle reference'
+
   if ! apps=$(compose exec -T frappe bench --site "$site_name" list-apps); then
     runtime_failure 'could not read the installed app list'
   fi
