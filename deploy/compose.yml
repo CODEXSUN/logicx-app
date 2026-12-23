@@ -57,7 +57,7 @@ services:
       - no-new-privileges:true
 
   frappe:
-    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.3}
+    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.4}
     container_name: ${FRAPPE_CONTAINER_NAME:-lx-deploy-frappe}
     build:
       context: .
@@ -113,7 +113,7 @@ services:
 
   init:
     profiles: ["install"]
-    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.3}
+    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.4}
     build:
       context: .
       dockerfile: Dockerfile
@@ -159,7 +159,7 @@ services:
 
   bootstrap:
     profiles: ["setup"]
-    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.3}
+    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.4}
     build:
       context: .
       dockerfile: Dockerfile

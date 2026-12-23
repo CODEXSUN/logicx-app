@@ -2,11 +2,30 @@
 
 ## Version State
 
-Current version: 0.1.6
+Current version: 0.1.8
 
-Release tag: v-0.1.6
+Release tag: v-0.1.8
 
-Changelog label: v 0.1.6
+Changelog label: v 0.1.8
+
+## v-0.1.8
+
+### [v 0.1.8] 2026-12-23 - Restore planned LogicX DocTypes
+
+#### Database Changes
+
+- Database update: Yes. The existing WSL site was migrated in place; no site data was recreated.
+
+#### App Codebase Changes
+
+- Restored the 24 planned LogicX DocType definitions from the committed worktree source.
+- Rebuilt LogicX frontend assets and advanced the local Frappe image tag to 1.0.4.
+- Synchronized Python, frontend and package version metadata at 0.1.8.
+
+#### Verification and Publication State
+
+- Frappe reported all 24 LogicX DocTypes after migration; the frontend production build and version consistency check passed.
+- Docker image rebuild and live runtime verification are recorded after deployment.
 
 ## v-0.1.6
 
