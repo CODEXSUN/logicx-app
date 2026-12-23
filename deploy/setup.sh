@@ -2,57 +2,82 @@
 set -eu
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-app_repo=https://github.com/CODEXSUN/logicx-app.git
-app_path=${LOGICX_APP_PATH:-}
-if [ -z "$app_path" ]; then
-  app_path=$(sed -n 's/^LOGICX_APP_PATH=//p' "$repo_root/deploy/.env" 2>/dev/null | tail -n 1)
+env_file=$repo_root/deploy/.env
+check_only=false
+if [ "$#" -gt 1 ]; then
+  echo 'Usage: sh deploy/setup.sh [--check]' >&2
+  exit 2
 fi
-app_path=${app_path:-/home/sundar/logicx/logicx-app}
-export LOGICX_APP_PATH=$app_path
-
-compose() {
-  docker compose --project-directory "$repo_root/deploy" \
-    --env-file "$repo_root/deploy/.env" \
-    -f "$repo_root/deploy/compose.yml" "$@"
-}
+if [ "${1:-}" = --check ]; then
+  check_only=true
+elif [ "$#" -eq 1 ]; then
+  echo 'Usage: sh deploy/setup.sh [--check]' >&2
+  exit 2
+fi
 
 fail() {
   printf 'setup: %s\n' "$1" >&2
   exit 1
 }
 
-[ -f "$repo_root/deploy/.env" ] || fail 'create deploy/.env from deploy/.env.example and fill credentials privately'
-[ -n "${LOGICX_GIT_REF:-}" ] || fail 'set LOGICX_GIT_REF to an explicit GitHub branch or tag'
+config_value() {
+  sed -n "s/^$1=//p" "$env_file" | tail -n 1 | tr -d '\r'
+}
+
+[ -f "$env_file" ] || fail 'create deploy/.env from deploy/.env.example and fill private credentials'
+LOGICX_GIT_REF=${LOGICX_GIT_REF:-$(config_value LOGICX_GIT_REF)}
+INSTALL_CRM=${INSTALL_CRM:-$(config_value INSTALL_CRM)}
+INSTALL_HRMS=${INSTALL_HRMS:-$(config_value INSTALL_HRMS)}
+INSTALL_INDIA_COMPLIANCE=${INSTALL_INDIA_COMPLIANCE:-$(config_value INSTALL_INDIA_COMPLIANCE)}
+INSTALL_CRM=${INSTALL_CRM:-false}
+INSTALL_HRMS=${INSTALL_HRMS:-false}
+INSTALL_INDIA_COMPLIANCE=${INSTALL_INDIA_COMPLIANCE:-false}
+[ -n "$LOGICX_GIT_REF" ] || fail 'set an explicit LOGICX_GIT_REF branch or tag in deploy/.env'
+for flag in "$INSTALL_CRM" "$INSTALL_HRMS" "$INSTALL_INDIA_COMPLIANCE"; do
+  case "$flag" in true|false) ;; *) fail 'INSTALL_CRM, INSTALL_HRMS, and INSTALL_INDIA_COMPLIANCE must be true or false';; esac
+done
+export LOGICX_GIT_REF INSTALL_CRM INSTALL_HRMS INSTALL_INDIA_COMPLIANCE
+
 git check-ref-format "refs/heads/$LOGICX_GIT_REF" ||
   git check-ref-format "refs/tags/$LOGICX_GIT_REF" ||
   fail 'LOGICX_GIT_REF must be a valid branch or tag name'
-
-if ! git ls-remote --exit-code "$app_repo" \
+if ! git ls-remote --exit-code https://github.com/CODEXSUN/logicx-app.git \
   "refs/heads/$LOGICX_GIT_REF" "refs/tags/$LOGICX_GIT_REF" >/dev/null 2>&1; then
-  fail "GitHub ref '$LOGICX_GIT_REF' was not found or is not accessible at $app_repo"
+  fail "GitHub ref '$LOGICX_GIT_REF' was not found or is not accessible"
 fi
+
+site_name=$(config_value FRAPPE_SITE_NAME)
+sites_path=$(config_value FRAPPE_SITES_PATH)
+logs_path=$(config_value FRAPPE_LOGS_PATH)
+[ -n "$site_name" ] && [ -n "$sites_path" ] && [ -n "$logs_path" ] ||
+  fail 'FRAPPE_SITE_NAME, FRAPPE_SITES_PATH, and FRAPPE_LOGS_PATH must be set'
+for path in "$sites_path" "$logs_path"; do
+  [ -d "$path" ] || fail "create $path owned by UID/GID 1000 before setup"
+  [ -w "$path" ] || fail "Frappe UID 1000 must be able to write $path"
+  [ -z "$(ls -A "$path")" ] || fail "existing data in $path; preserve it and inspect before setup"
+done
+[ ! -e "$sites_path/$site_name" ] || fail "site $site_name already exists; refusing to reinitialize it"
+
+compose() {
+  docker compose --project-directory "$repo_root/deploy" \
+    --env-file "$env_file" -f "$repo_root/deploy/compose.yml" "$@"
+}
 
 compose config --quiet
+for volume in lx-deploy-bench-data lx-deploy-mariadb-data lx-deploy-redis-data; do
+  if docker volume inspect "$volume" >/dev/null 2>&1; then
+    fail "volume $volume already exists; preserve it and inspect before setup"
+  fi
+done
 
-if [ -d "$app_path/.git" ]; then
-  origin=$(git -C "$app_path" remote get-url origin) || fail "cannot read Git origin in $app_path"
-  [ "$origin" = "$app_repo" ] || fail "existing checkout at $app_path has a different Git origin"
-  [ -z "$(git -C "$app_path" status --porcelain)" ] || fail "existing checkout at $app_path has local changes"
-  git -C "$app_path" fetch --depth 1 origin "$LOGICX_GIT_REF"
-  git -C "$app_path" checkout --detach FETCH_HEAD
-elif [ -e "$app_path" ]; then
-  [ -d "$app_path" ] && [ -z "$(ls -A "$app_path")" ] || fail "existing path $app_path is not an empty directory or expected checkout"
-  rmdir "$app_path"
-  git clone --depth 1 --branch "$LOGICX_GIT_REF" "$app_repo" "$app_path"
-else
-  mkdir -p "$(dirname -- "$app_path")"
-  git clone --depth 1 --branch "$LOGICX_GIT_REF" "$app_repo" "$app_path"
+if [ "$check_only" = true ]; then
+  echo 'Preflight checks passed; no services were started.'
+  exit 0
 fi
 
-printf 'Using LogicX checkout %s at %s\n' "$app_repo" "$(git -C "$app_path" rev-parse --short HEAD)"
 compose build frappe
 compose up -d --wait mariadb redis
+compose --profile setup run --rm --no-deps bootstrap
 compose --profile install run --rm --no-deps init
-compose run --rm --no-deps frappe bench build --app logicx_app
 compose up -d frappe
 compose ps

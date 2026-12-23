@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from urllib.parse import quote
 
-BENCH = Path("/home/frappe/frappe-bench")
+BENCH = Path("/home/frappe/logicx-data/frappe-bench")
 
 
 def configuration(values: dict) -> dict:
@@ -43,16 +43,29 @@ def configuration(values: dict) -> dict:
 
 
 def main() -> None:
-	values = json.loads(Path("/run/secrets/logicx-install.json").read_text())
+	values = json.loads(Path("/tmp/logicx-install.json").read_text())
 	config = configuration(values)
 	site = values["site"]
+	if "/" in site or site in {".", ".."}:
+		raise ValueError("Invalid site name")
+	optional_apps = []
+	for key, app in (
+		("install_crm", "crm"),
+		("install_hrms", "hrms"),
+		("install_india_compliance", "india_compliance"),
+	):
+		if not isinstance(values.get(key), bool):
+			raise ValueError(f"Invalid optional app setting {key}")
+		if values[key]:
+			optional_apps.append(app)
 	os.chdir(BENCH / "sites")
 	if Path(site).exists():
 		raise RuntimeError("Site already exists; preserve it and review the retained installation state")
 	os.umask(0o077)
 	Path("common_site_config.json").write_text(json.dumps(config, indent=2))
 	Path("common_site_config.json").chmod(0o600)
-	Path("apps.txt").write_text("frappe\nerpnext\nlogicx_app\n")
+	installed_apps = ["frappe", "erpnext", "logicx_app", *optional_apps]
+	Path("apps.txt").write_text("\n".join(installed_apps) + "\n")
 	Path("currentsite.txt").write_text(site + "\n")
 	import frappe
 	from frappe.installer import _new_site
@@ -68,7 +81,7 @@ def main() -> None:
 		db_host="mariadb",
 		db_port=3306,
 		setup_db=False,
-		install_apps=["erpnext", "logicx_app"],
+		install_apps=["erpnext", "logicx_app", *optional_apps],
 	)
 	Path(site, "site_config.json").chmod(0o600)
 	frappe.init(site=site)
@@ -76,7 +89,7 @@ def main() -> None:
 	frappe.db.set_single_value("System Settings", "enable_scheduler", 1)
 	frappe.db.commit()
 	apps = frappe.get_installed_apps()
-	if not {"frappe", "erpnext", "logicx_app"}.issubset(apps):
+	if not set(installed_apps).issubset(apps):
 		raise RuntimeError("Required installed applications are missing")
 	frappe.destroy()
 	assets = BENCH / "sites/assets"

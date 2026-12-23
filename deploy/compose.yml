@@ -57,13 +57,23 @@ services:
       - no-new-privileges:true
 
   frappe:
-    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.2}
+    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.3}
     container_name: ${FRAPPE_CONTAINER_NAME:-lx-deploy-frappe}
     build:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
+    working_dir: /home/frappe/logicx-data/frappe-bench
     environment:
+      FRAPPE_GIT_REF: ${FRAPPE_GIT_REF:-1e59ebb8121933131de8bea83d58e8e6c80ac43b}
+      ERPNEXT_GIT_REF: ${ERPNEXT_GIT_REF:-d22758970c61af330a666f1e2720eb8ed78750c4}
+      LOGICX_GIT_REF: ${LOGICX_GIT_REF:?set LOGICX_GIT_REF in deploy/.env}
+      CRM_GIT_REF: ${CRM_GIT_REF:-3f710ff8f656032a52e9ba7a582d760d78df0d2a}
+      HRMS_GIT_REF: ${HRMS_GIT_REF:-e1cfb4c16c6370ef857a32c7898effe4c5387c2d}
+      INDIA_COMPLIANCE_GIT_REF: ${INDIA_COMPLIANCE_GIT_REF:-78587ee0c16d20992cbd35cea940ec54abb1da08}
+      INSTALL_CRM: ${INSTALL_CRM:-false}
+      INSTALL_HRMS: ${INSTALL_HRMS:-false}
+      INSTALL_INDIA_COMPLIANCE: ${INSTALL_INDIA_COMPLIANCE:-false}
       FRAPPE_SITE_NAME: ${FRAPPE_SITE_NAME:?set FRAPPE_SITE_NAME in deploy/.env}
       FRAPPE_DB_NAME: ${FRAPPE_DB_NAME:-logicx_app_db}
       FRAPPE_HTTP_PORT: ${FRAPPE_HTTP_PORT:-4445}
@@ -77,9 +87,9 @@ services:
       - "${FRAPPE_BIND_ADDRESS:-127.0.0.1}:${FRAPPE_HTTP_PORT:-4445}:8000"
       - "${FRAPPE_BIND_ADDRESS:-127.0.0.1}:${FRAPPE_SOCKETIO_HOST_PORT:-9001}:${FRAPPE_SOCKETIO_PORT:-9000}"
     volumes:
-      - "${FRAPPE_SITES_PATH:?set FRAPPE_SITES_PATH in deploy/.env}:/home/frappe/frappe-bench/sites"
-      - "${FRAPPE_LOGS_PATH:?set FRAPPE_LOGS_PATH in deploy/.env}:/home/frappe/frappe-bench/logs"
-      - "${LOGICX_APP_PATH:-/home/sundar/logicx/logicx-app}:/home/frappe/frappe-bench/apps/logicx_app"
+      - bench-data:/home/frappe/logicx-data
+      - "${FRAPPE_SITES_PATH:?set FRAPPE_SITES_PATH in deploy/.env}:/home/frappe/logicx-data/frappe-bench/sites"
+      - "${FRAPPE_LOGS_PATH:?set FRAPPE_LOGS_PATH in deploy/.env}:/home/frappe/logicx-data/frappe-bench/logs"
     networks:
       - lx
     depends_on:
@@ -90,7 +100,7 @@ services:
     healthcheck:
       test:
         - CMD
-        - /home/frappe/frappe-bench/env/bin/python
+        - /home/frappe/logicx-data/frappe-bench/env/bin/python
         - -c
         - "import urllib.request; r=urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/api/method/ping',headers={'Host':'${FRAPPE_SITE_NAME}'}),timeout=4); assert r.status==200"
       interval: 15s
@@ -102,16 +112,26 @@ services:
 
   init:
     profiles: ["install"]
-    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.2}
+    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.3}
     build:
       context: .
       dockerfile: Dockerfile
     restart: "no"
+    working_dir: /home/frappe/logicx-data/frappe-bench
     entrypoint: ["/bin/sh", "/opt/logicx/entrypoint.sh"]
     command:
-      - /home/frappe/frappe-bench/env/bin/python
+      - /home/frappe/logicx-data/frappe-bench/env/bin/python
       - /opt/logicx/initialize-site.py
     environment:
+      FRAPPE_GIT_REF: ${FRAPPE_GIT_REF:-1e59ebb8121933131de8bea83d58e8e6c80ac43b}
+      ERPNEXT_GIT_REF: ${ERPNEXT_GIT_REF:-d22758970c61af330a666f1e2720eb8ed78750c4}
+      LOGICX_GIT_REF: ${LOGICX_GIT_REF:?set LOGICX_GIT_REF in deploy/.env}
+      CRM_GIT_REF: ${CRM_GIT_REF:-3f710ff8f656032a52e9ba7a582d760d78df0d2a}
+      HRMS_GIT_REF: ${HRMS_GIT_REF:-e1cfb4c16c6370ef857a32c7898effe4c5387c2d}
+      INDIA_COMPLIANCE_GIT_REF: ${INDIA_COMPLIANCE_GIT_REF:-78587ee0c16d20992cbd35cea940ec54abb1da08}
+      INSTALL_CRM: ${INSTALL_CRM:-false}
+      INSTALL_HRMS: ${INSTALL_HRMS:-false}
+      INSTALL_INDIA_COMPLIANCE: ${INSTALL_INDIA_COMPLIANCE:-false}
       FRAPPE_SITE_NAME: ${FRAPPE_SITE_NAME:?set FRAPPE_SITE_NAME in deploy/.env}
       FRAPPE_DB_NAME: ${FRAPPE_DB_NAME:-logicx_app_db}
       FRAPPE_HTTP_PORT: ${FRAPPE_HTTP_PORT:-4445}
@@ -122,9 +142,9 @@ services:
       REDIS_USERNAME: ${REDIS_USERNAME:?set REDIS_USERNAME in deploy/.env}
       REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env}
     volumes:
-      - "${FRAPPE_SITES_PATH:?set FRAPPE_SITES_PATH in deploy/.env}:/home/frappe/frappe-bench/sites"
-      - "${FRAPPE_LOGS_PATH:?set FRAPPE_LOGS_PATH in deploy/.env}:/home/frappe/frappe-bench/logs"
-      - "${LOGICX_APP_PATH:-/home/sundar/logicx/logicx-app}:/home/frappe/frappe-bench/apps/logicx_app"
+      - bench-data:/home/frappe/logicx-data
+      - "${FRAPPE_SITES_PATH:?set FRAPPE_SITES_PATH in deploy/.env}:/home/frappe/logicx-data/frappe-bench/sites"
+      - "${FRAPPE_LOGS_PATH:?set FRAPPE_LOGS_PATH in deploy/.env}:/home/frappe/logicx-data/frappe-bench/logs"
     networks:
       - lx
     depends_on:
@@ -135,11 +155,40 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  bootstrap:
+    profiles: ["setup"]
+    image: ${FRAPPE_IMAGE:-lx-deploy-frappe:1.0.3}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: "no"
+    working_dir: /home/frappe
+    command: ["true"]
+    environment:
+      FRAPPE_GIT_REF: ${FRAPPE_GIT_REF:-1e59ebb8121933131de8bea83d58e8e6c80ac43b}
+      ERPNEXT_GIT_REF: ${ERPNEXT_GIT_REF:-d22758970c61af330a666f1e2720eb8ed78750c4}
+      LOGICX_GIT_REF: ${LOGICX_GIT_REF:?set LOGICX_GIT_REF in deploy/.env}
+      CRM_GIT_REF: ${CRM_GIT_REF:-3f710ff8f656032a52e9ba7a582d760d78df0d2a}
+      HRMS_GIT_REF: ${HRMS_GIT_REF:-e1cfb4c16c6370ef857a32c7898effe4c5387c2d}
+      INDIA_COMPLIANCE_GIT_REF: ${INDIA_COMPLIANCE_GIT_REF:-78587ee0c16d20992cbd35cea940ec54abb1da08}
+      INSTALL_CRM: ${INSTALL_CRM:-false}
+      INSTALL_HRMS: ${INSTALL_HRMS:-false}
+      INSTALL_INDIA_COMPLIANCE: ${INSTALL_INDIA_COMPLIANCE:-false}
+      FRAPPE_SITE_NAME: ${FRAPPE_SITE_NAME:?set FRAPPE_SITE_NAME in deploy/.env}
+    volumes:
+      - bench-data:/home/frappe/logicx-data
+    networks:
+      - lx
+    security_opt:
+      - no-new-privileges:true
+
 networks:
   lx:
     name: ${DOCKER_NETWORK_NAME:-lx-deploy-network}
 
 volumes:
+  bench-data:
+    name: lx-deploy-bench-data
   mariadb-data:
     name: lx-deploy-mariadb-data
   redis-data:

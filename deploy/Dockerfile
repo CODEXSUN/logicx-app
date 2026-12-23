@@ -1,7 +1,9 @@
-ARG FRAPPE_IMAGE=frappe/erpnext:v16.60.0@sha256:0a05a56123efb2be47e429d440d07f369ed34c7a2de302e0ae7389d163867b30
-FROM ${FRAPPE_IMAGE}
+ARG BENCH_IMAGE=frappe/bench:v5.32.0@sha256:f0c2dc6542ae8650ba2a591dad0ff801563c04cc87bb74b1ca99548b8f2e8dd2
+FROM ${BENCH_IMAGE}
+USER root
+RUN mkdir -p /home/frappe/logicx-data && chown frappe:frappe /home/frappe/logicx-data
 USER frappe
-WORKDIR /home/frappe/frappe-bench
+WORKDIR /home/frappe
 COPY --chown=frappe:frappe entrypoint.sh /opt/logicx/entrypoint.sh
 COPY --chown=frappe:frappe initialize-site.py /opt/logicx/initialize-site.py
 COPY --chown=frappe:frappe release_init.py /opt/logicx/release_init.py
