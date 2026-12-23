@@ -260,6 +260,11 @@ export default function LogicXProductWorkspace() {
     navigate(path)
   }
 
+  function openDocTypeList(doctype) {
+    const slug = doctype.toLowerCase().replaceAll(' ', '-')
+    window.location.assign(`/desk/${slug}`)
+  }
+
   useEffect(() => {
     sessionApi.currentUser().then((currentUser) => setUser({ ...currentUser, initials: currentUser.fallback })).catch(() => {})
   }, [])
@@ -275,7 +280,44 @@ export default function LogicXProductWorkspace() {
           onSelect: () => goTo('/general-masters/workspace') },
         { label: 'Line Master', icon: ListChecksIcon,
           active: location.pathname.startsWith('/line-masters'),
-          onSelect: () => goTo('/line-masters') }],
+          onSelect: () => goTo('/line-masters') },
+        ...[
+          'LogicX Buyer',
+          'LogicX Colour',
+          'LogicX Size',
+          'LogicX Machine Type',
+          'LogicX Production Process',
+          'LogicX Machine',
+          'LogicX Machine Service',
+          'LogicX Labour',
+          'LogicX Dashboard Access',
+          'LogicX Demo Fixture',
+        ].map((doctype) => ({
+          label: doctype.replace(/^LogicX /, ''),
+          icon: ListChecksIcon,
+          onSelect: () => openDocTypeList(doctype),
+        }))],
+    },
+    {
+      label: 'Operations',
+      items: [
+        'LogicX Bundle Inward',
+        'LogicX Order',
+        'LogicX Order Detail',
+        'LogicX Line Planning',
+        'LogicX Line Planning Assignment',
+        'LogicX Production',
+        'LogicX Production Plan',
+        'LogicX Production Plan Step',
+        'LogicX Production Task',
+        'LogicX Production Task Detail',
+        'LogicX Production Machine Log',
+        'LogicX Product',
+      ].map((doctype) => ({
+        label: doctype.replace(/^LogicX /, ''),
+        icon: ListChecksIcon,
+        onSelect: () => openDocTypeList(doctype),
+      })),
     },
     {
       label: 'Workspace',
