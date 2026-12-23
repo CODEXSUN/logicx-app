@@ -22,6 +22,8 @@ Changelog label: v 0.1.6
 - General Master list, New/Edit and combined workspace support Master Head/Value records, existing-head live filtering and a focus-controlled floating lookup drawer.
 - Line Master source and shared single-column entry/keyboard behavior are included.
 - Updated the install hook for old/new Frappe desktop-icon helpers and disabled source-update/release commands when an installation explicitly declares managed-release mode.
+- Added a local Frappe Docker image and Compose stack with an explicit first-site initializer; site files and logs mount from `/home/tmadmin/frappe`.
+- Deployed the local Compose image as `lx-frappe:1.0.2`; the running site retains its existing MariaDB and Redis data.
 - Preserved the existing login-button visual feedback change without changing authentication behavior.
 - Synchronized Python and package/lockfile versions at 0.1.6; no dependency versions changed.
 

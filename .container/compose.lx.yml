@@ -1,0 +1,110 @@
+name: ${COMPOSE_PROJECT_NAME:-logicx}
+services:
+  mariadb:
+    image: ${MARIADB_IMAGE:-mariadb:11.8.10}
+    container_name: ${MARIADB_CONTAINER_NAME:-lx-mariadb}
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set MARIADB_ROOT_PASSWORD in .env}
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-logicx_app_db}
+      MARIADB_USER: ${MARIADB_USER:-logicx_app}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
+    command:
+      - mariadbd
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    networks:
+      - lx
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+
+  redis:
+    image: ${REDIS_IMAGE:-redis:8.12.2}
+    container_name: ${REDIS_CONTAINER_NAME:-lx-redis}
+    restart: unless-stopped
+    environment:
+      REDIS_USERNAME: ${REDIS_USERNAME:?set REDIS_USERNAME in .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    command:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        case "$$REDIS_USERNAME" in *[!a-zA-Z0-9._@-]*|'') echo 'Invalid Redis ACL username' >&2; exit 1;; esac
+        case "$$REDIS_PASSWORD" in *[!a-zA-Z0-9._-]*|'') echo 'Use letters, digits, dot, underscore or dash in the Redis password' >&2; exit 1;; esac
+        printf 'user default off\nuser %s on >%s ~* &* +@all\nappendonly yes\nappendfsync everysec\n' "$$REDIS_USERNAME" "$$REDIS_PASSWORD" >/tmp/redis.conf
+        chmod 600 /tmp/redis.conf
+        exec redis-server /tmp/redis.conf
+    volumes:
+      - redis-data:/data
+    networks:
+      - lx
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning --user \"$$REDIS_USERNAME\" -a \"$$REDIS_PASSWORD\" ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
+  frappe:
+    image: ${FRAPPE_IMAGE:-lx-frappe:1.0.2}
+    container_name: ${FRAPPE_CONTAINER_NAME:-lx-frappe}
+    build:
+      context: ..
+      dockerfile: .container/Dockerfile.lx
+    restart: unless-stopped
+    environment:
+      FRAPPE_SITE_NAME: ${FRAPPE_SITE_NAME:?set FRAPPE_SITE_NAME in .env}
+      FRAPPE_DB_NAME: ${FRAPPE_DB_NAME:-logicx_app_db}
+      FRAPPE_HTTP_PORT: ${FRAPPE_HTTP_PORT:-4445}
+      FRAPPE_SOCKETIO_PORT: ${FRAPPE_SOCKETIO_PORT:-9000}
+      FRAPPE_ADMIN_PASSWORD: ${FRAPPE_ADMIN_PASSWORD:?set FRAPPE_ADMIN_PASSWORD in .env}
+      MARIADB_USER: ${MARIADB_USER:-logicx_app}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
+      REDIS_USERNAME: ${REDIS_USERNAME:?set REDIS_USERNAME in .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    ports:
+      - "${FRAPPE_HTTP_PORT:-4445}:8000"
+      - "${FRAPPE_SOCKETIO_PORT:-9001}:${FRAPPE_SOCKETIO_PORT:-9001}"
+    volumes:
+      - /home/tmadmin/frappe/sites:/home/frappe/frappe-bench/sites
+      - /home/tmadmin/frappe/logs:/home/frappe/frappe-bench/logs
+    networks:
+      - lx
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - /home/frappe/frappe-bench/env/bin/python
+        - -c
+        - "import urllib.request; r=urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/api/method/ping',headers={'Host':'${FRAPPE_SITE_NAME}'}),timeout=4); assert r.status==200"
+      interval: 15s
+      timeout: 6s
+      retries: 15
+      start_period: 120s
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  lx:
+    name: ${DOCKER_NETWORK_NAME:-lx-network}
+
+volumes:
+  mariadb-data:
+    name: lx-mariadb-data
+  redis-data:
+    name: lx-redis-data
