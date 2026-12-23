@@ -44,7 +44,7 @@ const productFields = [
 
 const productFieldsQuery = encodeURIComponent(JSON.stringify(productFields))
 const generalMasterFields = ['name', 'type', 'master_name', 'description', 'active', 'tag', 'modified']
-const generalMasterResource = '/api/resource/General%20Master'
+const generalMasterResource = '/api/resource/LX%20General%20Master'
 
 export const generalMasterApi = {
   async heads() {
@@ -204,8 +204,8 @@ export const agentChatApi = {
   },
 }
 
-const lineMasterResource = '/api/resource/Line%20Master'
-const lineMasterFields = ['name', 'factory', 'floor', 'area', 'line_no', 'modified']
+const lineMasterResource = '/api/resource/LX%20Line%20Master'
+const lineMasterFields = ['name', 'line_no', 'line_name', 'description', 'factory', 'floor', 'area', 'modified']
 
 export const lineMasterApi = {
   async list() {
@@ -221,7 +221,8 @@ export const lineMasterApi = {
     return request(`${lineMasterResource}/${encodeURIComponent(name)}`)
   },
   save(name, values) {
-    const data = Object.fromEntries(['factory', 'floor', 'area', 'line_no'].map(key => [key, String(values[key] ?? '').trim()]))
+    const data = Object.fromEntries(['line_no', 'line_name', 'description', 'factory', 'floor', 'area']
+      .map(key => [key, String(values[key] ?? '').trim()]))
     return request(name ? `${lineMasterResource}/${encodeURIComponent(name)}` : lineMasterResource, {
       method: name ? 'PUT' : 'POST', body: JSON.stringify(data),
     })
