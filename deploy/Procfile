@@ -1,0 +1,5 @@
+web: bench serve --port 8000
+socketio: node apps/frappe/socketio.js
+schedule: bench schedule
+worker_short: bench worker --queue short,default
+worker_long: bench worker --queue long

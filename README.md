@@ -22,7 +22,8 @@ are implemented in the repository scripts. The approved development revisions
 are pinned in `.container/dev-versions.json`.
 
 The earlier unpublished production/Ubuntu prototypes are not used by this
-manual development workflow. No new infrastructure containers are created.
+manual development workflow. The separate [WSL live-test deployment](deploy/README.md)
+uses dedicated MariaDB, Redis, and Frappe services when explicitly configured.
 
 From a Frappe Bench directory:
 
