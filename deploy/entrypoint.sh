@@ -21,16 +21,13 @@ checkout_pinned_app() {
   app_path=$1
   expected_url=$2
   pinned_ref=$3
-  remote_name=
-  for candidate in upstream origin; do
-    if remote_url=$(git -C "$app_path" remote get-url "$candidate" 2>/dev/null); then
-      if [ "$remote_url" = "$expected_url" ]; then
-        remote_name=$candidate
-        break
-      fi
-    fi
-  done
-  [ -n "$remote_name" ] || {
+  remote_name=upstream
+  remote_url=$(git -C "$app_path" remote get-url upstream 2>/dev/null || true)
+  if [ "$remote_url" != "$expected_url" ]; then
+    remote_name=origin
+    remote_url=$(git -C "$app_path" remote get-url origin 2>/dev/null || true)
+  fi
+  [ "$remote_url" = "$expected_url" ] || {
     echo "Expected official Git remote missing from $app_path" >&2
     exit 1
   }
