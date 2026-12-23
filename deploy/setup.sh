@@ -41,7 +41,7 @@ export LOGICX_GIT_REF INSTALL_CRM INSTALL_HRMS INSTALL_INDIA_COMPLIANCE
 git check-ref-format "refs/heads/$LOGICX_GIT_REF" ||
   git check-ref-format "refs/tags/$LOGICX_GIT_REF" ||
   fail 'LOGICX_GIT_REF must be a valid branch or tag name'
-if ! git ls-remote --exit-code https://github.com/CODEXSUN/logicx-app.git \
+if ! git -C /tmp ls-remote --exit-code https://github.com/CODEXSUN/logicx-app.git \
   "refs/heads/$LOGICX_GIT_REF" "refs/tags/$LOGICX_GIT_REF" >/dev/null 2>&1; then
   fail "GitHub ref '$LOGICX_GIT_REF' was not found or is not accessible"
 fi
@@ -63,6 +63,56 @@ compose() {
     --env-file "$env_file" -f "$repo_root/deploy/compose.yml" "$@"
 }
 
+runtime_failure() {
+  printf 'setup: runtime verification failed: %s\n' "$1" >&2
+  compose ps >&2 || true
+  printf 'Inspect local logs with: docker compose --project-directory deploy --env-file deploy/.env -f deploy/compose.yml logs --tail=100 frappe mariadb redis\n' >&2
+  exit 1
+}
+
+verify_runtime() {
+  site_name=$(config_value FRAPPE_SITE_NAME)
+  bind_address=$(config_value FRAPPE_BIND_ADDRESS)
+  http_port=$(config_value FRAPPE_HTTP_PORT)
+  socketio_port=$(config_value FRAPPE_SOCKETIO_HOST_PORT)
+  bind_address=${bind_address:-127.0.0.1}
+  http_port=${http_port:-4445}
+  socketio_port=${socketio_port:-9001}
+  [ "$bind_address" != 0.0.0.0 ] || bind_address=127.0.0.1
+
+  if ! ping_response=$(curl --max-time 10 -fsS -H "Host: $site_name" \
+    "http://$bind_address:$http_port/api/method/ping"); then
+    runtime_failure 'Frappe ping request failed'
+  fi
+  printf '%s' "$ping_response" | grep -qi pong || runtime_failure 'Frappe ping returned no pong'
+
+  if ! apps=$(compose exec -T frappe bench --site "$site_name" list-apps); then
+    runtime_failure 'could not read the installed app list'
+  fi
+  has_app() {
+    printf '%s\n' "$apps" | grep -Eq "(^|[[:space:]])$1([[:space:]]|$)"
+  }
+  for app in frappe erpnext logicx_app; do
+    has_app "$app" || runtime_failure "required app $app is missing"
+  done
+  for pair in "crm:$INSTALL_CRM" "hrms:$INSTALL_HRMS" "india_compliance:$INSTALL_INDIA_COMPLIANCE"; do
+    app=${pair%%:*}
+    enabled=${pair#*:}
+    if [ "$enabled" = true ]; then
+      has_app "$app" || runtime_failure "enabled app $app is missing"
+    elif has_app "$app"; then
+      runtime_failure "disabled app $app is unexpectedly installed"
+    fi
+  done
+
+  if ! socket_response=$(curl --max-time 10 -fsS \
+    "http://$bind_address:$socketio_port/socket.io/?EIO=4&transport=polling"); then
+    runtime_failure 'Socket.IO polling request failed'
+  fi
+  printf '%s' "$socket_response" | grep -q '"sid"' ||
+    runtime_failure 'Socket.IO response did not contain a polling handshake'
+}
+
 compose config --quiet
 for volume in lx-deploy-bench-data lx-deploy-mariadb-data lx-deploy-redis-data; do
   if docker volume inspect "$volume" >/dev/null 2>&1; then
@@ -79,5 +129,6 @@ compose build frappe
 compose up -d --wait mariadb redis
 compose --profile setup run --rm --no-deps bootstrap
 compose --profile install run --rm --no-deps init
-compose up -d frappe
+compose up -d --wait frappe || runtime_failure 'Frappe did not become healthy'
+verify_runtime
 compose ps
