@@ -43,6 +43,8 @@ The script stops if either host path has data, the configured site exists, or a 
 
 The default page is <http://logicx.localhost:4445/logicx-app>; HTTP uses port `4445`, and Socket.IO uses host port `9001`.
 
+For a read-only runtime check against an existing install, run `sh ./deploy/setup.sh --verify`. This checks the ping endpoint, LogicX page, frontend index and referenced JS/CSS bundles, installed apps against the optional-app switches, and Socket.IO handshake. It skips fresh-install preflight and does not build, start, recreate, or initialize services or site data. HTTP checks retry briefly to allow startup to settle.
+
 ```sh
 docker compose --project-directory deploy --env-file deploy/.env -f deploy/compose.yml ps
 curl -fsS -H 'Host: logicx.localhost' http://127.0.0.1:4445/api/method/ping
