@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import quote
 
@@ -13,6 +14,7 @@ def configuration(values: dict) -> dict:
 	required = (
 		"site",
 		"database",
+		"mariadb_database",
 		"db_user",
 		"db_password",
 		"admin_password",
@@ -23,8 +25,12 @@ def configuration(values: dict) -> dict:
 	)
 	if any(not isinstance(values.get(key), str) or not values[key] for key in required):
 		raise ValueError("Incomplete private site configuration")
-	if values["database"] != "logicx_app_db" or values["db_user"] != "logicx_app":
-		raise ValueError("Unexpected LogicX installation identity")
+	identifier = re.compile(r"[A-Za-z0-9_]{1,64}")
+	for key in ("database", "mariadb_database", "db_user"):
+		if not identifier.fullmatch(values[key]):
+			raise ValueError(f"Invalid database identifier in {key}")
+	if values["database"] != values["mariadb_database"]:
+		raise ValueError("FRAPPE_DB_NAME must match MARIADB_DATABASE")
 	username = quote(values["redis_username"], safe="")
 	password = quote(values["redis_password"], safe="")
 	return {

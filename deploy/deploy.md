@@ -12,6 +12,8 @@ ${EDITOR:-vi} deploy/.env
 
 Fill credentials privately in the ignored `deploy/.env`. Set `LOGICX_GIT_REF` to an explicit available branch or tag; the verified public repository is `https://github.com/CODEXSUN/logicx-app.git`, where `main` was reachable during review. Optional apps default to `false`; set a switch to `true` to fetch and install that app on the fresh site. Choose all switches before first setup.
 
+If changing the database name, set `FRAPPE_DB_NAME` and `MARIADB_DATABASE` to the same alphanumeric/underscore identifier. The configured `MARIADB_USER` must also be an alphanumeric/underscore identifier.
+
 The Frappe apps use these exact version-16 commit pins:
 
 - Frappe: `1e59ebb8121933131de8bea83d58e8e6c80ac43b`

@@ -47,10 +47,16 @@ if ! git -C /tmp ls-remote --exit-code https://github.com/CODEXSUN/logicx-app.gi
 fi
 
 site_name=$(config_value FRAPPE_SITE_NAME)
+frappe_db_name=$(config_value FRAPPE_DB_NAME)
+mariadb_database=$(config_value MARIADB_DATABASE)
 sites_path=$(config_value FRAPPE_SITES_PATH)
 logs_path=$(config_value FRAPPE_LOGS_PATH)
 [ -n "$site_name" ] && [ -n "$sites_path" ] && [ -n "$logs_path" ] ||
   fail 'FRAPPE_SITE_NAME, FRAPPE_SITES_PATH, and FRAPPE_LOGS_PATH must be set'
+frappe_db_name=${frappe_db_name:-logicx_app_db}
+mariadb_database=${mariadb_database:-logicx_app_db}
+[ "$frappe_db_name" = "$mariadb_database" ] ||
+  fail 'FRAPPE_DB_NAME must match MARIADB_DATABASE'
 for path in "$sites_path" "$logs_path"; do
   [ -d "$path" ] || fail "create $path owned by UID/GID 1000 before setup"
   [ -w "$path" ] || fail "Frappe UID 1000 must be able to write $path"

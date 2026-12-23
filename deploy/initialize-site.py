@@ -24,6 +24,7 @@ def optional_app(name: str) -> bool:
 values = {
 	"site": required("FRAPPE_SITE_NAME"),
 	"database": required("FRAPPE_DB_NAME"),
+	"mariadb_database": required("MARIADB_DATABASE"),
 	"db_user": required("MARIADB_USER"),
 	"db_password": required("MARIADB_PASSWORD"),
 	"admin_password": required("FRAPPE_ADMIN_PASSWORD"),
