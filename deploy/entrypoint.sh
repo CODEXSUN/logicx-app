@@ -17,6 +17,27 @@ expected_state=$(printf '%s\n' \
   "hrms=$INSTALL_HRMS:$HRMS_GIT_REF" \
   "india_compliance=$INSTALL_INDIA_COMPLIANCE:$INDIA_COMPLIANCE_GIT_REF")
 
+checkout_pinned_app() {
+  app_path=$1
+  expected_url=$2
+  pinned_ref=$3
+  remote_name=
+  for candidate in upstream origin; do
+    if remote_url=$(git -C "$app_path" remote get-url "$candidate" 2>/dev/null); then
+      if [ "$remote_url" = "$expected_url" ]; then
+        remote_name=$candidate
+        break
+      fi
+    fi
+  done
+  [ -n "$remote_name" ] || {
+    echo "Expected official Git remote missing from $app_path" >&2
+    exit 1
+  }
+  git -C "$app_path" fetch --depth 1 "$remote_name" "$pinned_ref"
+  git -C "$app_path" checkout --detach "$pinned_ref"
+}
+
 if [ -f "$state_file" ]; then
   current_state=$(cat "$state_file")
   [ "$current_state" = "$expected_state" ] || {
@@ -32,15 +53,14 @@ else
   # Bench clones the matching v16 branch, then each framework app is moved to its immutable commit pin.
   bench init --no-rollback --no-backups --skip-redis-config-generation --skip-assets \
     --frappe-branch version-16 "$bench_dir"
-  git -C "$bench_dir/apps/frappe" fetch --depth 1 origin "$FRAPPE_GIT_REF"
-  git -C "$bench_dir/apps/frappe" checkout --detach "$FRAPPE_GIT_REF"
+  checkout_pinned_app "$bench_dir/apps/frappe" \
+    https://github.com/frappe/frappe.git "$FRAPPE_GIT_REF"
   cd "$bench_dir"
 
   fetch_pinned_app() {
     app=$1 repo=$2 branch=$3 pin=$4
     bench get-app "$app" "$repo" --branch "$branch" --skip-assets
-    git -C "apps/$app" fetch --depth 1 origin "$pin"
-    git -C "apps/$app" checkout --detach "$pin"
+    checkout_pinned_app "apps/$app" "$repo" "$pin"
   }
 
   fetch_pinned_app erpnext https://github.com/frappe/erpnext.git version-16 "$ERPNEXT_GIT_REF"
