@@ -1,0 +1,101 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Order",
+  "module": "LogicX",
+  "autoname": "hash",
+  "naming_rule": "Random",
+  "engine": "InnoDB",
+  "title_field": "order_name",
+  "search_fields": "ocr,order_name",
+  "track_changes": 1,
+  "field_order": [
+    "ocr_mode",
+    "ocr",
+    "order_name",
+    "buyer",
+    "style_no",
+    "order_qty",
+    "status",
+    "items",
+    "ocr_request_id"
+  ],
+  "fields": [
+    {
+      "fieldname": "ocr_mode",
+      "label": "OCR Entry Mode",
+      "fieldtype": "Select",
+      "options": "\nAuto\nManual",
+      "set_only_once": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "ocr",
+      "label": "OCR / Order Control No",
+      "fieldtype": "Data",
+      "unique": 1,
+      "in_list_view": 1,
+      "mandatory_depends_on": "eval:doc.ocr_mode=='Manual'",
+      "set_only_once": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "order_name",
+      "label": "Order Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "buyer",
+      "label": "Buyer",
+      "fieldtype": "Link",
+      "options": "LX General Master",
+      "link_filters": "[[\"LX General Master\", \"type\", \"=\", \"Buyer\"], [\"LX General Master\", \"active\", \"=\", 1]]"
+    },
+    {
+      "fieldname": "style_no",
+      "label": "Style No",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "order_qty",
+      "label": "Order Quantity",
+      "fieldtype": "Data",
+      "description": "Optional declared total in whole garment pieces. Compare with the sum of the order detail quantities."
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Draft\nIn Production\nCompleted\nCancelled",
+      "default": "Draft",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "items",
+      "label": "Order Details",
+      "fieldtype": "Table",
+      "options": "LogicX Order Detail"
+    },
+    {
+      "fieldname": "ocr_request_id",
+      "label": "Order Creation Request ID",
+      "fieldtype": "Data",
+      "unique": 1,
+      "hidden": 1,
+      "no_copy": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    }
+  ]
+}

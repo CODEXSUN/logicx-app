@@ -1,0 +1,89 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Machine",
+  "module": "LogicX",
+  "autoname": "format:MCH-{#####}",
+  "naming_rule": "Expression",
+  "engine": "InnoDB",
+  "title_field": "machine_id",
+  "search_fields": "machine_id,machine_type,sub_type,brand,serial_no",
+  "track_changes": 1,
+  "field_order": [
+    "machine_id",
+    "machine_type",
+    "sub_type",
+    "brand",
+    "mfg_date",
+    "serial_no",
+    "description",
+    "equipment_label",
+    "service_history"
+  ],
+  "fields": [
+    {
+      "fieldname": "machine_id",
+      "label": "Machine ID",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "read_only": 1,
+      "unique": 1,
+      "no_copy": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "machine_type",
+      "label": "Machine Type",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Machine Type",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "sub_type",
+      "label": "Sub Type",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "brand",
+      "label": "Brand",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "mfg_date",
+      "label": "Mfg Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "serial_no",
+      "label": "Serial No",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "equipment_label",
+      "label": "Equipment Label",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "service_history",
+      "label": "Service History",
+      "fieldtype": "Table",
+      "options": "LogicX Machine Service"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    }
+  ]
+}

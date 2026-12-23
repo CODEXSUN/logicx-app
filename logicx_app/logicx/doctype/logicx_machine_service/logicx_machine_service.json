@@ -1,0 +1,36 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Machine Service",
+  "module": "LogicX",
+  "istable": 1,
+  "editable_grid": 1,
+  "field_order": [
+    "service_date",
+    "details",
+    "serviced_by"
+  ],
+  "fields": [
+    {
+      "fieldname": "service_date",
+      "label": "Service Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "details",
+      "label": "Details",
+      "fieldtype": "Small Text",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "serviced_by",
+      "label": "Serviced By",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    }
+  ],
+  "permissions": []
+}

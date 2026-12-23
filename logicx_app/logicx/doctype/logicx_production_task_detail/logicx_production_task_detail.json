@@ -1,0 +1,46 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Production Task Detail",
+  "module": "LogicX",
+  "istable": 1,
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "size",
+    "colour",
+    "variant",
+    "qty"
+  ],
+  "fields": [
+    {
+      "fieldname": "size",
+      "label": "Size",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Size",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "colour",
+      "label": "Colour",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Colour",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "variant",
+      "label": "Variant",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "qty",
+      "label": "Qty",
+      "fieldtype": "Int",
+      "reqd": 1,
+      "in_list_view": 1
+    }
+  ],
+  "permissions": []
+}

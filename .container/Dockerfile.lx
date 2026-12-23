@@ -22,6 +22,6 @@ RUN ./env/bin/python -m ensurepip && ./env/bin/python -m pip install --no-deps -
     && printf '\nlogicx_app\n' >> sites/apps.txt \
     && ln -s /home/frappe/frappe-bench/apps/logicx_app/logicx_app/public assets/logicx_app
 ENV LOGICX_MANAGED_RELEASE=1
-EXPOSE 8000 9001
+EXPOSE 8000 9000
 ENTRYPOINT ["/bin/sh", "/opt/logicx/entrypoint-release.sh"]
 CMD ["bench", "start"]

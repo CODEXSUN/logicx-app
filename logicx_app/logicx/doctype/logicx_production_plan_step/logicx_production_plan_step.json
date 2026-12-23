@@ -1,0 +1,46 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Production Plan Step",
+  "module": "LogicX",
+  "istable": 1,
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "production_process",
+    "description",
+    "planned_duration",
+    "actual_duration"
+  ],
+  "fields": [
+    {
+      "fieldname": "production_process",
+      "label": "Production Process",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Production Process",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "Small Text",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "planned_duration",
+      "label": "Planned Duration",
+      "fieldtype": "Duration",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "actual_duration",
+      "description": "Manually recorded duration. Leave blank until an actual duration is available.",
+      "label": "Actual Duration",
+      "fieldtype": "Duration",
+      "in_list_view": 1
+    }
+  ],
+  "permissions": []
+}

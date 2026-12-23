@@ -1,0 +1,40 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Buyer",
+  "module": "LogicX",
+  "autoname": "hash",
+  "naming_rule": "Random",
+  "engine": "InnoDB",
+  "title_field": "buyer_name",
+  "search_fields": "buyer_name",
+  "track_changes": 1,
+  "field_order": [
+    "buyer_name",
+    "buyer_details"
+  ],
+  "fields": [
+    {
+      "fieldname": "buyer_name",
+      "label": "Buyer Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "buyer_details",
+      "label": "Buyer Details",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    }
+  ]
+}

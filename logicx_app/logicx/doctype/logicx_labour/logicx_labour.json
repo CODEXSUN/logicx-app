@@ -1,0 +1,64 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Labour",
+  "module": "LogicX",
+  "autoname": "hash",
+  "naming_rule": "Random",
+  "engine": "InnoDB",
+  "title_field": "labour_name",
+  "search_fields": "labour_name,skill,labour_id,allocated_area",
+  "track_changes": 1,
+  "field_order": [
+    "labour_name",
+    "skill",
+    "active",
+    "labour_id",
+    "allocated_area"
+  ],
+  "fields": [
+    {
+      "fieldname": "labour_name",
+      "label": "Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "skill",
+      "label": "Skill",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "reqd": 1,
+      "default": "1",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "labour_id",
+      "label": "ID",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "allocated_area",
+      "label": "Allocated Area",
+      "fieldtype": "Data"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    }
+  ]
+}

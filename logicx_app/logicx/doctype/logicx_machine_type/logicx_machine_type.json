@@ -1,0 +1,35 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Machine Type",
+  "module": "LogicX",
+  "autoname": "hash",
+  "naming_rule": "Random",
+  "engine": "InnoDB",
+  "title_field": "machine_type_name",
+  "search_fields": "machine_type_name",
+  "track_changes": 1,
+  "field_order": [
+    "machine_type_name"
+  ],
+  "fields": [
+    {
+      "fieldname": "machine_type_name",
+      "label": "Machine Type Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    }
+  ]
+}

@@ -2,8 +2,8 @@
 
 LogicX is a Frappe application foundation for building a custom business system on top of ERPNext.
 
-The application contains no storefront, payment integration, cart, checkout, order, or fulfillment module.
-It provides one `LogicX Product` DocType linked one-to-one with the ERPNext `Item` DocType.
+The application contains no public storefront, payment integration, cart, checkout, or fulfillment flow.
+It provides a `LogicX Product` linked one-to-one with ERPNext `Item`, plus Frappe-backed garment order and production models.
 
 The `/logicx-app` administration interface uses React, Vite, and a local CSS surface.
 It includes a product overview, product management, responsive navigation, and Frappe session actions.
@@ -91,8 +91,10 @@ assets, and clears the site cache. The panel shows progress and offers a reload 
 
 ## Current domain model
 
-`LogicX Product` is the only custom DocType. It adds a small e-commerce projection over an ERPNext
-`Item` while keeping ERPNext as the source of truth for the item name and item group.
+`LogicX Product` adds a small e-commerce projection over an ERPNext `Item`, which remains the source
+of truth for the item name and item group. The app also includes garment order, master, planning,
+machine, inward, and production DocTypes for Frappe-backed workflows. `LX General Master` and
+`LX Line Master` are the canonical master DocType names; their frontend labels omit the `LX` prefix.
 
 ## License
 

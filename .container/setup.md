@@ -29,6 +29,27 @@ Visit `http://logicx.localhost:4445/logicx-app` (or `http://127.0.0.1:4445/logic
 
 The app is installed in developer mode. Frappe, realtime, scheduler and both workers run within the single development container. Redis servers are not started by Bench.
 
+## WSL live-test Compose stack
+
+`.container/compose.lx.yml` is a separate WSL stack with its own MariaDB, Redis, and Frappe/ERPNext service. It does not use the PostgreSQL/Redis services described above. The Windows local-development installer and this stack must not provision the same LogicX site or storage.
+
+The WSL Docker Engine was checked in Ubuntu-26.04. Before starting the stack, confirm the runtime choice and use the WSL Docker daemon explicitly. Prepare `.container/.env` from `compose.lx.env.example`, replace the placeholder WSL user paths, and set all required passwords privately. Create the selected sites/logs directories first. The example binds web ports to WSL loopback; HTTP defaults to 4445 and Socket.IO host port 9001 forwards to container port 9000.
+
+Preview the Compose configuration without starting services:
+
+```sh
+docker compose --env-file .container/.env -f .container/compose.lx.yml config --quiet
+```
+
+For a new site, the `install` profile runs the explicit initializer, which refuses to overwrite an existing site. Then start the Frappe service:
+
+```sh
+docker compose --env-file .container/.env -f .container/compose.lx.yml --profile install run --rm --build init
+docker compose --env-file .container/.env -f .container/compose.lx.yml up -d --build frappe
+```
+
+Open `http://logicx.localhost:4445/logicx-app`. Later schema changes need an explicit `bench --site <site> migrate`; rebuilding alone does not migrate an existing site. This WSL path has not been started or live-verified yet.
+
 ## Failure, cleanup and clean reinstall
 
 Fix the maintained scripts, then explicitly run:

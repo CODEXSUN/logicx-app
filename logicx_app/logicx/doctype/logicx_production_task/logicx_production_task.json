@@ -1,0 +1,83 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Production Task",
+  "module": "LogicX",
+  "autoname": "format:TSK-{#####}",
+  "naming_rule": "Expression",
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "title_field": "task_id",
+  "field_order": [
+    "task_id",
+    "order",
+    "order_no",
+    "qty",
+    "style_no",
+    "description",
+    "items"
+  ],
+  "fields": [
+    {
+      "fieldname": "task_id",
+      "label": "Task ID",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "unique": 1,
+      "read_only": 1,
+      "no_copy": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "order",
+      "label": "Order",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Order",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "order_no",
+      "label": "Order No",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "qty",
+      "label": "Total Qty",
+      "fieldtype": "Int",
+      "reqd": 1,
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "style_no",
+      "label": "Style No",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "items",
+      "label": "Task Details",
+      "fieldtype": "Table",
+      "reqd": 1,
+      "options": "LogicX Production Task Detail"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    }
+  ]
+}

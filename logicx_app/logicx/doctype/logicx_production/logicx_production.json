@@ -1,0 +1,106 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Production",
+  "module": "LogicX",
+  "autoname": "hash",
+  "naming_rule": "Random",
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "order",
+    "bundle",
+    "style_no",
+    "colour",
+    "qty",
+    "machine_logs",
+    "line_planning",
+    "output_status",
+    "accepted_bundle",
+    "accepted_at"
+  ],
+  "fields": [
+    {
+      "fieldname": "order",
+      "label": "Order",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Order",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "bundle",
+      "label": "Bundle No",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Bundle Inward",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "style_no",
+      "label": "Style No",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "colour",
+      "label": "Colour",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Colour",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "qty",
+      "label": "Qty",
+      "fieldtype": "Int",
+      "reqd": 1
+    },
+    {
+      "fieldname": "machine_logs",
+      "label": "Machine Logs",
+      "fieldtype": "Table",
+      "options": "LogicX Production Machine Log"
+    },
+    {
+      "fieldname": "line_planning",
+      "label": "Line Planning",
+      "fieldtype": "Link",
+      "options": "LogicX Line Planning"
+    },
+    {
+      "fieldname": "output_status",
+      "label": "Output Status",
+      "fieldtype": "Select",
+      "options": "Process Activity\nFinal Accepted",
+      "default": "Process Activity"
+    },
+    {
+      "fieldname": "accepted_bundle",
+      "label": "Accepted Bundle Key",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "hidden": 1,
+      "unique": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "accepted_at",
+      "label": "Accepted At",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    }
+  ]
+}

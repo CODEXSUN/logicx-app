@@ -1,0 +1,89 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Production Machine Log",
+  "module": "LogicX",
+  "istable": 1,
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "machine",
+    "labour",
+    "production_process",
+    "user",
+    "bundle",
+    "job_mode",
+    "user_check_in_at",
+    "user_check_out_at",
+    "bundle_check_in_at",
+    "bundle_check_out_at"
+  ],
+  "fields": [
+    {
+      "fieldname": "machine",
+      "label": "Machine",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Machine",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "labour",
+      "mandatory_depends_on": "eval:doc.job_mode == 'Job Started'",
+      "label": "Labour",
+      "fieldtype": "Link",
+      "options": "LogicX Labour",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "production_process",
+      "mandatory_depends_on": "eval:doc.job_mode == 'Job Started'",
+      "label": "Production Process",
+      "fieldtype": "Link",
+      "options": "LogicX Production Process",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "user",
+      "label": "User",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "User",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "bundle",
+      "label": "Bundle No",
+      "fieldtype": "Link",
+      "options": "LogicX Bundle Inward"
+    },
+    {
+      "fieldname": "job_mode",
+      "label": "Job Mode",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Job Started\nMaintenance",
+      "default": "Job Started"
+    },
+    {
+      "fieldname": "user_check_in_at",
+      "label": "User Check In At",
+      "fieldtype": "Datetime"
+    },
+    {
+      "fieldname": "user_check_out_at",
+      "label": "User Check Out At",
+      "fieldtype": "Datetime"
+    },
+    {
+      "fieldname": "bundle_check_in_at",
+      "label": "Bundle Check In At",
+      "fieldtype": "Datetime"
+    },
+    {
+      "fieldname": "bundle_check_out_at",
+      "label": "Bundle Check Out At",
+      "fieldtype": "Datetime"
+    }
+  ],
+  "permissions": []
+}

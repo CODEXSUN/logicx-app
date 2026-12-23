@@ -1,0 +1,95 @@
+{
+  "doctype": "DocType",
+  "name": "LogicX Bundle Inward",
+  "module": "LogicX",
+  "autoname": "format:BND-{#####}",
+  "naming_rule": "Expression",
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "title_field": "bundle_id",
+  "field_order": [
+    "bundle_id",
+    "mode",
+    "order",
+    "order_detail",
+    "size",
+    "colour",
+    "variant",
+    "qty"
+  ],
+  "fields": [
+    {
+      "fieldname": "bundle_id",
+      "label": "Bundle No",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "unique": 1,
+      "read_only": 1,
+      "no_copy": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "mode",
+      "label": "Mode",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "New Inward",
+      "default": "New Inward",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "order",
+      "label": "Order",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Order",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "order_detail",
+      "label": "Order Detail",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "size",
+      "label": "Size",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Size",
+      "read_only": 1
+    },
+    {
+      "fieldname": "colour",
+      "label": "Colour",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "LogicX Colour",
+      "read_only": 1
+    },
+    {
+      "fieldname": "variant",
+      "label": "Variant",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "qty",
+      "label": "Qty",
+      "fieldtype": "Int",
+      "reqd": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "create": 1,
+      "write": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    }
+  ]
+}
