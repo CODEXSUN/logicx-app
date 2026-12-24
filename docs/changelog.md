@@ -2,11 +2,30 @@
 
 ## Version State
 
-Current version: 0.1.8
+Current version: 0.1.9
 
-Release tag: v-0.1.8
+Release tag: v-0.1.9
 
-Changelog label: v 0.1.8
+Changelog label: v 0.1.9
+
+## v-0.1.9
+
+### [v 0.1.9] 2026-12-24 10:05 am - Build LogicX frontend during fresh setup
+
+#### Database Changes
+
+- Database update: No (manual).
+
+#### App Codebase Changes
+
+- Bumped the LogicX version to 0.1.9.
+- Fresh Bench setup now installs frontend dependencies and builds the LogicX frontend before Bench builds app assets, creating the `www/logicx_app.html` route entry and its static bundles.
+- Recreated the missing frontend output in the WSL test site and cleared its cached 404; guest requests now redirect to LogicX login.
+
+#### Verification and Publication State
+
+- Confirmed `/logicx-app` redirects to login (HTTP 301), `/` returns HTTP 200, and the frontend JavaScript and CSS bundles return HTTP 200.
+- The frontend build and version consistency check are recorded with this version update; no database changes were made.
 
 ## v-0.1.8
 
