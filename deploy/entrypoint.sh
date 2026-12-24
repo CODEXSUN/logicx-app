@@ -74,6 +74,13 @@ else
       https://github.com/resilient-tech/india-compliance.git version-16 "$INDIA_COMPLIANCE_GIT_REF"
   fi
   bench setup requirements
+  if [ -f apps/logicx_app/frontend/package-lock.json ]; then
+    (
+      cd apps/logicx_app/frontend
+      npm ci --no-audit --no-fund
+      npm run build
+    )
+  fi
   bench build
   umask 077
   printf '%s\n' "$expected_state" > "$state_file"
